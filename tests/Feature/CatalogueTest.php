@@ -36,11 +36,14 @@ class CatalogueTest extends TestCase
     public function test_t02_variant_changes_persist(): void
     {
         $product = $this->makeProduct();
+        $originalVariantId = $product->variants()->sole()->id;
         $data = $this->payload();
         $data['variants'][0]['size'] = '15 oz';
         $this->actingAs($this->admin)->put(route('workspace.update', $product), $data)
             ->assertRedirect(route('workspace.show', $product));
-        $this->assertSame('15 oz', $product->variants()->sole()->size);
+        $updatedVariant = $product->variants()->sole();
+        $this->assertSame($originalVariantId, $updatedVariant->id);
+        $this->assertSame('15 oz', $updatedVariant->size);
         $this->get(route('workspace.show', $product))->assertOk()->assertSee('15 oz');
     }
 

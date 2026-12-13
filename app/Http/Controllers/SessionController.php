@@ -28,7 +28,7 @@ class SessionController
 
         $request->session()->regenerate();
 
-        return $request->user()->managed_business_id
+        return $request->user()->isBusinessAdmin()
             ? redirect()->intended(route('workspace.index'))
             : to_route('catalogue.index');
     }

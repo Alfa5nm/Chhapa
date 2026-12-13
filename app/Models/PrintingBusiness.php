@@ -13,4 +13,14 @@ class PrintingBusiness extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class, 'managed_business_id');
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
 }

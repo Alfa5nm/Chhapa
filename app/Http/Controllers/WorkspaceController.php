@@ -76,13 +76,15 @@ class WorkspaceController
             $product = DB::transaction(function () use ($business, $product, $fields, $variants) {
                 if ($product === null) {
                     $product = $business->products()->create($fields);
+                    $product->variants()->createMany(array_map(
+                        fn (array $variant): array => collect($variant)->except('id')->all(),
+                        $variants
+                    ));
                 } else {
                     $product = $business->products()->lockForUpdate()->findOrFail($product->id);
                     $product->update($fields);
-                    $product->variants()->delete();
+                    $this->syncVariants($product, $variants);
                 }
-
-                $product->variants()->createMany($variants);
 
                 return $product;
             }, 3);
@@ -91,5 +93,41 @@ class WorkspaceController
         }
 
         return to_route('workspace.show', $product)->with('success', 'Offering saved.');
+    }
+
+    /**
+     * Update existing variant rows in place so downstream references keep stable IDs.
+     */
+    private function syncVariants(Product $product, array $variants): void
+    {
+        $existing = $product->variants()->lockForUpdate()->get()->keyBy('id');
+        $matchedIds = [];
+
+        foreach ($variants as $index => $variantData) {
+            $id = isset($variantData['id']) ? (int) $variantData['id'] : null;
+            if ($id !== null && $existing->has($id)) {
+                $existing->get($id)->update(collect($variantData)->except('id')->all());
+                $matchedIds[$id] = true;
+                $variants[$index] = null;
+            }
+        }
+
+        $remainingExisting = $existing->reject(fn ($row, $id) => isset($matchedIds[$id]))->values();
+        $remainingSubmitted = array_values(array_filter($variants));
+
+        foreach ($remainingSubmitted as $index => $variantData) {
+            $payload = collect($variantData)->except('id')->all();
+            if ($existingRow = $remainingExisting->get($index)) {
+                $existingRow->update($payload);
+                $matchedIds[$existingRow->id] = true;
+            } else {
+                $product->variants()->create($payload);
+            }
+        }
+
+        $toDelete = $existing->keys()->reject(fn ($id) => isset($matchedIds[$id]))->all();
+        if ($toDelete !== []) {
+            $product->variants()->whereIn('id', $toDelete)->delete();
+        }
     }
 }

@@ -14,7 +14,7 @@
         <div class="nav-links">
             <a href="{{ route('catalogue.index') }}">Browse catalogue</a>
             @auth
-                @if (auth()->user()->managed_business_id)
+                @if (auth()->user()->isBusinessAdmin())
                     <a href="{{ route('workspace.index') }}">Business workspace</a>
                 @endif
                 <form method="post" action="{{ route('logout') }}">

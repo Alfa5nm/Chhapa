@@ -1,5 +1,6 @@
 <fieldset class="panel variant">
     <legend>Variant {{ $index + 1 }}</legend>
+    <input type="hidden" name="variants[{{ $index }}][id]" value="{{ $displayValue($variant['id'] ?? '') }}" data-key="id">
     <div class="form-grid">
         @foreach (['size' => 'Size', 'method' => 'Printing method', 'material' => 'Material', 'finish' => 'Finish'] as $key => $label)
             <label>{{ $label }}

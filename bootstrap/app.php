@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__.'/../routes/web.php')
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->managed_business_id
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->isBusinessAdmin()
             ? route('workspace.index')
             : route('catalogue.index'));
     })

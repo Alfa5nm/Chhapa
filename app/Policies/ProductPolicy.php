@@ -9,11 +9,11 @@ class ProductPolicy
 {
     public function create(User $user): bool
     {
-        return $user->managed_business_id !== null;
+        return $user->isBusinessAdmin();
     }
 
     public function update(User $user, Product $product): bool
     {
-        return $user->managed_business_id === $product->printing_business_id;
+        return $user->isBusinessAdmin() && $user->belongsToBusiness($product->printing_business_id);
     }
 }

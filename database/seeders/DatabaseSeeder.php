@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Order;
 use App\Models\PrintingBusiness;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -25,11 +26,12 @@ class DatabaseSeeder extends Seeder
             $ink = PrintingBusiness::firstOrCreate(['slug' => 'ink-and-clay'], ['name' => 'Ink & Clay Printworks']);
             $thread = PrintingBusiness::firstOrCreate(['slug' => 'threadline'], ['name' => 'Threadline Press']);
 
-            $this->demoUser('Ink & Clay Admin', 'ink@example.test', $password, $ink);
-            $this->demoUser('Threadline Admin', 'thread@example.test', $password, $thread);
-            $this->demoUser('Demo Customer', 'customer@example.test', $password);
+            $this->demoUser('Ink & Clay Admin', 'ink@example.test', $password, $ink, User::ROLE_BUSINESS_ADMIN);
+            $this->demoUser('Ink & Clay Designer', 'designer@example.test', $password, $ink, User::ROLE_DESIGNER_PREPRESS);
+            $this->demoUser('Threadline Admin', 'thread@example.test', $password, $thread, User::ROLE_BUSINESS_ADMIN);
+            $customer = $this->demoUser('Demo Customer', 'customer@example.test', $password, null, User::ROLE_CUSTOMER);
 
-            $this->offering($ink, 'MUG-01', 'Custom ceramic mug', 'Mug', 'published',
+            $mug = $this->offering($ink, 'MUG-01', 'Custom ceramic mug', 'Mug', 'published',
                 'A ceramic mug for artwork, event branding or personalized gifts.', [
                     ['11 oz', 'Ceramic', 'Gloss', 'Sublimation', 12, 500, '210 × 90 mm wrap', '280.00'],
                     ['15 oz', 'Ceramic', 'Matte', 'UV printing', 12, 200, '220 × 95 mm wrap', null],
@@ -47,21 +49,42 @@ class DatabaseSeeder extends Seeder
                     ['M', 'Cotton', 'Standard', 'Screen printing', 25, 1000, '280 × 350 mm front', '390.00'],
                     ['L', 'Cotton', 'Standard', 'DTG', 5, 150, '280 × 350 mm front', null],
                 ]);
+
+            $mugVariant = $mug->variants()->first();
+            if ($mugVariant !== null && $customer->orders()->doesntExist()) {
+                $order = new Order(['status' => Order::STATUS_SUBMITTED]);
+                $order->customer()->associate($customer);
+                $order->business()->associate($ink);
+                $order->save();
+
+                $order->items()->create([
+                    'product_variant_id' => $mugVariant->id,
+                    'quantity' => 24,
+                    'specifications' => 'Initial Sprint 2 foundation demo item (11 oz Gloss Sublimation).',
+                ]);
+            }
         });
     }
 
-    private function demoUser(string $name, string $email, string $password, ?PrintingBusiness $business = null): void
-    {
+    private function demoUser(
+        string $name,
+        string $email,
+        string $password,
+        ?PrintingBusiness $business = null,
+        string $role = User::ROLE_CUSTOMER,
+    ): User {
         $user = User::firstOrNew(['email' => $email]);
         if (!$user->exists) {
-            $user->fill(['name' => $name, 'password' => $password]);
+            $user->fill(['name' => $name, 'password' => $password, 'role' => $role]);
             $user->managedBusiness()->associate($business);
             $user->save();
         }
+
+        return $user;
     }
 
     private function offering(PrintingBusiness $business, string $sku, string $name, string $category,
-        string $status, string $description, array $variants): void
+        string $status, string $description, array $variants)
     {
         $product = $business->products()->firstOrCreate(
             ['sku' => $sku],
@@ -74,5 +97,7 @@ class DatabaseSeeder extends Seeder
                 $product->variants()->create(array_combine($fields, $variant));
             }
         }
+
+        return $product;
     }
 }

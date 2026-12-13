@@ -41,7 +41,8 @@ class SaveProductRequest extends FormRequest
             'sku' => ['required', 'string', 'max:40', 'regex:/\A[A-Z0-9][A-Z0-9-]*\z/', $sku],
             'status' => ['required', Rule::in(Product::STATUSES)],
             'variants' => ['required', 'array', 'list', 'min:1', 'max:25'],
-            'variants.*' => ['required', 'array:size,material,finish,method,min_quantity,max_quantity,printable_area,unit_price'],
+            'variants.*' => ['required', 'array:id,size,material,finish,method,min_quantity,max_quantity,printable_area,unit_price'],
+            'variants.*.id' => ['nullable', 'integer', 'min:1'],
             'variants.*.size' => ['required', 'string', 'max:30'],
             'variants.*.material' => ['required', 'string', 'max:35'],
             'variants.*.finish' => ['required', 'string', 'max:30'],
@@ -60,8 +61,19 @@ class SaveProductRequest extends FormRequest
                 return;
             }
 
+            $product = $this->route('product');
+            $ownedVariantIds = $product ? $product->variants()->pluck('id')->all() : [];
             $seen = [];
+            $seenIds = [];
             foreach ($this->input('variants') as $index => $variant) {
+                $variantId = isset($variant['id']) && $variant['id'] !== '' ? (int) $variant['id'] : null;
+                if ($variantId !== null) {
+                    if (!in_array($variantId, $ownedVariantIds, true) || isset($seenIds[$variantId])) {
+                        $validator->errors()->add("variants.$index.id", 'Invalid variant reference for this offering.');
+                    }
+                    $seenIds[$variantId] = true;
+                }
+
                 if (!CatalogueOptions::supports($this->input('category'), $variant)) {
                     $validator->errors()->add("variants.$index.method", 'Choose a supported size, material, finish and print method combination.');
                 }
@@ -71,6 +83,16 @@ class SaveProductRequest extends FormRequest
                     $validator->errors()->add("variants.$index.method", 'This option combination already appears on this product.');
                 }
                 $seen[$key] = true;
+            }
+
+            if ($product) {
+                $lockedIds = $product->variants()->whereHas('orderItems')->pluck('id')->all();
+                foreach ($lockedIds as $lockedId) {
+                    if (!isset($seenIds[$lockedId])) {
+                        $validator->errors()->add('variants', 'Variants referenced by existing orders cannot be removed.');
+                        break;
+                    }
+                }
             }
         }];
     }
