@@ -55,7 +55,7 @@
         <div class="wb-canvas-wrap">
             <canvas id="wb-canvas" tabindex="0" aria-label="Interactive design whiteboard canvas"></canvas>
         </div>
-        <p class="muted">Click an element to select, drag to reposition, or use arrow keys to nudge by 2 mm. Dimensions reflect the product printable area.</p>
+        <p class="muted">Click an element to select, drag to move, drag any corner or edge handle to shrink/expand, or use arrow keys to nudge by 2 mm.</p>
     </section>
 
     <aside class="panel wb-inspector stack" aria-label="Element inspector">
@@ -74,6 +74,22 @@
             <label id="wb-content-label">Text / label
                 <input id="wb-el-content" maxlength="500">
             </label>
+
+            <div id="wb-image-frame-controls" class="wb-frame-box stack" hidden>
+                <label>Image inside frame
+                    <select id="wb-frame-asset-select">
+                        <option value="">Empty placeholder frame</option>
+                        @foreach ($assets->where('is_raster') as $asset)
+                            <option value="{{ $asset->id }}">{{ $asset->original_name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <div class="wb-asset-upload">
+                    <input type="file" id="wb-frame-file" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+                    <button type="button" class="button button-secondary" id="wb-frame-upload-btn">Upload into frame</button>
+                    <span class="muted" id="wb-frame-status" role="status" aria-live="polite"></span>
+                </div>
+            </div>
 
             <label id="wb-shape-label" hidden>Shape
                 <select id="wb-el-shape">
