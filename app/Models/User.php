@@ -64,6 +64,21 @@ class User extends Authenticatable
         return $this->hasMany(DesignProject::class)->orderByDesc('updated_at');
     }
 
+    public function designAssets(): HasMany
+    {
+        return $this->hasMany(DesignAsset::class)->orderByDesc('created_at');
+    }
+
+    public function artworkVersions(): HasMany
+    {
+        return $this->hasMany(ArtworkVersion::class)->orderByDesc('created_at');
+    }
+
+    public function colorPalettes(): HasMany
+    {
+        return $this->hasMany(ColorPalette::class)->orderByDesc('updated_at');
+    }
+
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);

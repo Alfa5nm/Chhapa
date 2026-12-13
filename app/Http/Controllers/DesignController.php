@@ -74,12 +74,22 @@ class DesignController
     {
         Gate::authorize('view', $design);
 
-        $design->load(['elements', 'template', 'variant.product.business']);
+        $design->load([
+            'elements',
+            'template',
+            'variant.product.business',
+            'artworkVersions.uploader',
+        ]);
+
+        $owner = $design->owner;
 
         return view('designs.whiteboard', [
             'design' => $design,
             'kinds' => DesignElement::KINDS,
             'shapes' => DesignElement::SHAPES,
+            'assets' => $owner->designAssets()->get(),
+            'palettes' => $owner->colorPalettes()->with('colors')->get(),
+            'versions' => $design->artworkVersions,
         ]);
     }
 

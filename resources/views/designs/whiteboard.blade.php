@@ -18,15 +18,29 @@
     </div>
     <div class="wb-actions">
         <span class="muted" id="wb-status" role="status" aria-live="polite">Ready</span>
+        <a class="button button-secondary" href="{{ route('designs.artwork.index', $design) }}">Artwork history ({{ $versions->count() }})</a>
+        <button type="button" class="button button-secondary" id="wb-save-version">Save artwork version</button>
         <button type="button" class="button" id="wb-save">Save design</button>
     </div>
 </header>
 
+@php
+    $assetPayload = $assets->map(fn ($asset) => [
+        'id' => $asset->id,
+        'original_name' => $asset->original_name,
+        'is_raster' => $asset->isRaster(),
+        'preview_url' => route('assets.download', ['asset' => $asset, 'inline' => 1]),
+    ])->values();
+@endphp
+
 <div id="wb-app"
     class="wb-layout"
     data-save-url="{{ route('designs.update', $design) }}"
+    data-asset-upload-url="{{ route('designs.assets.store', $design) }}"
+    data-version-save-url="{{ route('designs.versions.store', $design) }}"
     data-width="{{ $design->width }}"
     data-height="{{ $design->height }}"
+    data-assets="{{ json_encode($assetPayload, JSON_THROW_ON_ERROR) }}"
     data-elements="{{ json_encode($design->elements->values(), JSON_THROW_ON_ERROR) }}">
 
     <section class="panel wb-stage-panel stack">
@@ -97,6 +111,64 @@
         <div>
             <h3>Layers</h3>
             <ul id="wb-layers" class="wb-layers"></ul>
+        </div>
+
+        <div class="stack wb-side-section">
+            <div class="wb-side-header">
+                <h3>Saved palettes</h3>
+                <a href="{{ route('palettes.index') }}">Manage</a>
+            </div>
+            @if ($palettes->isEmpty())
+                <p class="muted">No saved palettes yet. <a href="{{ route('palettes.index') }}">Create or extract one</a>.</p>
+            @else
+                <div class="stack" id="wb-palettes-list">
+                    @foreach ($palettes as $palette)
+                        <div class="wb-palette-card">
+                            <div class="wb-side-header">
+                                <strong>{{ $palette->name }}</strong>
+                                <button type="button"
+                                    class="text-button wb-apply-palette-btn"
+                                    data-apply-url="{{ route('palettes.apply', [$palette, $design]) }}"
+                                    data-palette-id="{{ $palette->id }}">Apply to all</button>
+                            </div>
+                            <div class="wb-swatch-strip">
+                                @foreach ($palette->colors as $color)
+                                    <button type="button"
+                                        class="wb-swatch-btn"
+                                        title="Apply {{ $color->hex_value }} to selected element"
+                                        data-hex="{{ $color->hex_value }}"
+                                        data-palette-id="{{ $palette->id }}"
+                                        style="background: {{ $color->hex_value }};"></button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        <div class="stack wb-side-section">
+            <div class="wb-side-header">
+                <h3>Artwork assets</h3>
+                <a href="{{ route('designs.artwork.index', $design) }}">History</a>
+            </div>
+            <div class="wb-asset-upload">
+                <input type="file" id="wb-asset-file" accept=".png,.jpg,.jpeg,.svg,.pdf,image/png,image/jpeg,image/svg+xml,application/pdf">
+                <button type="button" class="button button-secondary" id="wb-upload-asset-btn">Upload & place</button>
+                <span class="muted" id="wb-asset-status" role="status" aria-live="polite"></span>
+            </div>
+            <ul id="wb-asset-list" class="wb-layers">
+                @foreach ($assets->where('is_raster') as $asset)
+                    <li>
+                        <button type="button"
+                            class="wb-layer-btn wb-place-asset-btn"
+                            data-asset-id="{{ $asset->id }}"
+                            data-asset-name="{{ $asset->original_name }}">
+                            + Place: {{ $asset->original_name }}
+                        </button>
+                    </li>
+                @endforeach
+            </ul>
         </div>
     </aside>
 </div>

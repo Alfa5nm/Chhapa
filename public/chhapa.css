@@ -94,3 +94,15 @@ thead { background: #f0e8db; }
 @media (max-width: 56rem) {
     .wb-layout { grid-template-columns: 1fr; }
 }
+.wb-side-section { padding-top: .75rem; border-top: 1px solid var(--line); }
+.wb-side-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.wb-palette-card { border: 1px solid var(--line); border-radius: .35rem; padding: .55rem; background: var(--paper); display: grid; gap: .4rem; }
+.wb-swatch-strip, .palette-swatches { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.wb-swatch-btn { width: 1.75rem; height: 1.75rem; border-radius: .3rem; border: 1px solid rgba(39, 36, 31, .35); cursor: pointer; padding: 0; }
+.wb-asset-upload { display: grid; gap: .45rem; }
+.artwork-thumb { display: block; max-width: 5.5rem; max-height: 4rem; border-radius: .25rem; border: 1px solid var(--line); object-fit: contain; background: var(--paper); margin-bottom: .35rem; }
+.asset-card-head { display: flex; gap: .75rem; align-items: center; }
+.palette-input-row { display: grid; grid-template-columns: 3.5rem 1fr auto; gap: .5rem; align-items: center; }
+.palette-input-row input[type="color"] { height: 2.4rem; padding: .15rem; }
+.palette-swatch-chip { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--line); border-radius: .35rem; padding: .25rem .45rem; background: var(--paper); font-size: .85rem; }
+.palette-swatch-box { width: 1.15rem; height: 1.15rem; border-radius: .2rem; border: 1px solid rgba(39, 36, 31, .3); }

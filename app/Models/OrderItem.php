@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class OrderItem extends Model
 {
@@ -25,5 +27,15 @@ class OrderItem extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    public function artworkVersions(): HasMany
+    {
+        return $this->hasMany(ArtworkVersion::class)->orderByDesc('version');
+    }
+
+    public function latestArtworkVersion(): HasOne
+    {
+        return $this->hasOne(ArtworkVersion::class)->latestOfMany('version');
     }
 }

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ asset('chhapa.css') }}">
     <script src="{{ asset('catalogue-form.js') }}" defer></script>
     <script src="{{ asset('whiteboard.js') }}" defer></script>
+    <script src="{{ asset('palette-panel.js') }}" defer></script>
 </head>
 <body>
 <header class="masthead">
@@ -17,6 +18,8 @@
             <a href="{{ route('catalogue.index') }}">Browse catalogue</a>
             @auth
                 <a href="{{ route('designs.index') }}">My designs</a>
+                <a href="{{ route('artwork.index') }}">Artwork history</a>
+                <a href="{{ route('palettes.index') }}">Color palettes</a>
                 @if (auth()->user()->isBusinessAdmin())
                     <a href="{{ route('workspace.index') }}">Business workspace</a>
                 @endif

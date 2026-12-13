@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\ColorPalette;
+use App\Models\DesignAsset;
 use App\Models\DesignElement;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -47,6 +49,8 @@ class SaveDesignRequest extends FormRequest
 
             $design = $this->route('design');
             $ownedIds = $design->elements()->pluck('id')->all();
+            $ownedAssetIds = DesignAsset::where('user_id', $this->user()->id)->pluck('id')->all();
+            $ownedPaletteIds = ColorPalette::where('user_id', $this->user()->id)->pluck('id')->all();
             $seenIds = [];
 
             foreach ($this->input('elements', []) as $index => $element) {
@@ -56,6 +60,16 @@ class SaveDesignRequest extends FormRequest
                         $validator->errors()->add("elements.$index.id", 'Invalid element reference for this design project.');
                     }
                     $seenIds[$elementId] = true;
+                }
+
+                $assetId = isset($element['design_asset_id']) && $element['design_asset_id'] !== '' ? (int) $element['design_asset_id'] : null;
+                if ($assetId !== null && !in_array($assetId, $ownedAssetIds, true)) {
+                    $validator->errors()->add("elements.$index.design_asset_id", 'Invalid design asset reference.');
+                }
+
+                $paletteId = isset($element['color_palette_id']) && $element['color_palette_id'] !== '' ? (int) $element['color_palette_id'] : null;
+                if ($paletteId !== null && !in_array($paletteId, $ownedPaletteIds, true)) {
+                    $validator->errors()->add("elements.$index.color_palette_id", 'Invalid color palette reference.');
                 }
 
                 if (($element['kind'] ?? null) === DesignElement::KIND_SHAPE

@@ -55,6 +55,16 @@ class DesignElement extends Model
         return $this->belongsTo(DesignProject::class, 'design_project_id');
     }
 
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(DesignAsset::class, 'design_asset_id');
+    }
+
+    public function palette(): BelongsTo
+    {
+        return $this->belongsTo(ColorPalette::class, 'color_palette_id');
+    }
+
     public function move(float $x, float $y): self
     {
         $this->x = $x;

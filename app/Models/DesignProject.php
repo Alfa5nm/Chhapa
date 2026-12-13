@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class DesignProject extends Model
 {
@@ -42,6 +43,26 @@ class DesignProject extends Model
     public function elements(): HasMany
     {
         return $this->hasMany(DesignElement::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function assets(): HasMany
+    {
+        return $this->hasMany(DesignAsset::class)->orderByDesc('created_at');
+    }
+
+    public function artworkVersions(): HasMany
+    {
+        return $this->hasMany(ArtworkVersion::class)->orderByDesc('version');
+    }
+
+    public function latestArtworkVersion(): HasOne
+    {
+        return $this->hasOne(ArtworkVersion::class)->latestOfMany('version');
+    }
+
+    public function palettes(): HasMany
+    {
+        return $this->hasMany(ColorPalette::class)->orderByDesc('updated_at');
     }
 
     /**
