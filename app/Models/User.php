@@ -59,6 +59,11 @@ class User extends Authenticatable
         return $this->hasMany(Order::class);
     }
 
+    public function designProjects(): HasMany
+    {
+        return $this->hasMany(DesignProject::class)->orderByDesc('updated_at');
+    }
+
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);

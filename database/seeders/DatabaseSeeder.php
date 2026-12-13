@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\DesignTemplate;
 use App\Models\Order;
 use App\Models\PrintingBusiness;
 use App\Models\User;
@@ -63,7 +64,52 @@ class DatabaseSeeder extends Seeder
                     'specifications' => 'Initial Sprint 2 foundation demo item (11 oz Gloss Sublimation).',
                 ]);
             }
+
+            $this->seedTemplates();
         });
+    }
+
+    private function seedTemplates(): void
+    {
+        $templates = [
+            [
+                'name' => 'Mug Wrap Badge',
+                'category' => 'Mug',
+                'default_width' => 210,
+                'default_height' => 90,
+                'layout' => [
+                    ['kind' => 'shape', 'x' => 20, 'y' => 15, 'width' => 170, 'height' => 60, 'color' => '#EDDFCE', 'content' => 'rect'],
+                    ['kind' => 'text', 'x' => 45, 'y' => 35, 'width' => 120, 'height' => 18, 'color' => '#842E25', 'font_size' => 18, 'content' => 'CHHAPA STUDIO'],
+                    ['kind' => 'text', 'x' => 55, 'y' => 56, 'width' => 100, 'height' => 12, 'color' => '#27241F', 'font_size' => 11, 'content' => 'Custom Edition'],
+                ],
+            ],
+            [
+                'name' => 'T-Shirt Center Emblem',
+                'category' => 'T-shirt',
+                'default_width' => 280,
+                'default_height' => 350,
+                'layout' => [
+                    ['kind' => 'shape', 'x' => 70, 'y' => 55, 'width' => 140, 'height' => 140, 'color' => '#27241F', 'content' => 'circle'],
+                    ['kind' => 'text', 'x' => 85, 'y' => 120, 'width' => 110, 'height' => 24, 'color' => '#FFFDF8', 'font_size' => 22, 'content' => 'EVENT CREW'],
+                    ['kind' => 'text', 'x' => 90, 'y' => 220, 'width' => 100, 'height' => 16, 'color' => '#842E25', 'font_size' => 16, 'content' => 'EST. 2026'],
+                ],
+            ],
+            [
+                'name' => 'Poster Event Header',
+                'category' => 'Poster',
+                'default_width' => 287,
+                'default_height' => 410,
+                'layout' => [
+                    ['kind' => 'shape', 'x' => 24, 'y' => 24, 'width' => 239, 'height' => 90, 'color' => '#842E25', 'content' => 'rect'],
+                    ['kind' => 'text', 'x' => 44, 'y' => 60, 'width' => 199, 'height' => 28, 'color' => '#FFFDF8', 'font_size' => 26, 'content' => 'ANNUAL EXHIBITION'],
+                    ['kind' => 'text', 'x' => 44, 'y' => 150, 'width' => 199, 'height' => 18, 'color' => '#27241F', 'font_size' => 16, 'content' => 'Add your event details here'],
+                ],
+            ],
+        ];
+
+        foreach ($templates as $template) {
+            DesignTemplate::firstOrCreate(['name' => $template['name']], $template);
+        }
     }
 
     private function demoUser(

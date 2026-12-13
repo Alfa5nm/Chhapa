@@ -3,9 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Catalogue') · Chhapa</title>
     <link rel="stylesheet" href="{{ asset('chhapa.css') }}">
     <script src="{{ asset('catalogue-form.js') }}" defer></script>
+    <script src="{{ asset('whiteboard.js') }}" defer></script>
 </head>
 <body>
 <header class="masthead">
@@ -14,6 +16,7 @@
         <div class="nav-links">
             <a href="{{ route('catalogue.index') }}">Browse catalogue</a>
             @auth
+                <a href="{{ route('designs.index') }}">My designs</a>
                 @if (auth()->user()->isBusinessAdmin())
                     <a href="{{ route('workspace.index') }}">Business workspace</a>
                 @endif
