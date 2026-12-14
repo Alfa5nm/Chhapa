@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 class ArtworkVersion extends Model
@@ -33,6 +35,18 @@ class ArtworkVersion extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::created(function (ArtworkVersion $version): void {
+            if ($version->order_item_id !== null) {
+                ProofApproval::where('order_item_id', $version->order_item_id)
+                    ->where('artwork_version_id', '!=', $version->id)
+                    ->whereNull('invalidated_at')
+                    ->update(['invalidated_at' => now()]);
+            }
+        });
+    }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(DesignProject::class, 'design_project_id');
@@ -51,6 +65,56 @@ class ArtworkVersion extends Model
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function checks(): HasMany
+    {
+        return $this->hasMany(ArtworkCheck::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public function latestCheck(): HasOne
+    {
+        return $this->hasOne(ArtworkCheck::class)->latestOfMany('id');
+    }
+
+    public function feedbackThreads(): HasMany
+    {
+        return $this->hasMany(DesignFeedback::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public function proofApprovals(): HasMany
+    {
+        return $this->hasMany(ProofApproval::class);
+    }
+
+    public function hasPassedPreflight(): bool
+    {
+        $check = $this->latestCheck()->first();
+
+        return $check !== null && $check->isPassing();
+    }
+
+    public function hasFailedPreflight(): bool
+    {
+        $check = $this->latestCheck()->first();
+
+        return $check !== null && $check->isFailed();
+    }
+
+    public function proofForOrderItem(OrderItem $orderItem): ?ProofApproval
+    {
+        return $this->proofApprovals()
+            ->where('order_item_id', $orderItem->id)
+            ->first();
+    }
+
+    public function isLatestForOrderItem(): bool
+    {
+        if ($this->order_item_id === null) {
+            return false;
+        }
+
+        return (int) self::where('order_item_id', $this->order_item_id)->max('version') === (int) $this->version;
     }
 
     /**

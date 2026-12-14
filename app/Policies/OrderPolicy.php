@@ -18,4 +18,14 @@ class OrderPolicy
         return $user->belongsToBusiness($order->printing_business_id)
             && $user->hasRole(User::ROLE_BUSINESS_ADMIN, User::ROLE_DESIGNER_PREPRESS);
     }
+
+    public function commentOnFeedback(User $user, Order $order): bool
+    {
+        return $user->id === $order->user_id || $this->reviewArtwork($user, $order);
+    }
+
+    public function approveProof(User $user, Order $order): bool
+    {
+        return $user->id === $order->user_id;
+    }
 }

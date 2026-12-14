@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\ArtworkCheckController;
 use App\Http\Controllers\ArtworkController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\DesignController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\PaletteController;
+use App\Http\Controllers\ProofController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +26,8 @@ Route::pattern('version', '[0-9]+');
 Route::pattern('palette', '[0-9]+');
 Route::pattern('order', '[0-9]+');
 Route::pattern('orderItem', '[0-9]+');
+Route::pattern('feedback', '[0-9]+');
+Route::pattern('comment', '[0-9]+');
 
 Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function () {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
@@ -54,4 +59,22 @@ Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function ()
     Route::put('/palettes/{palette}', [PaletteController::class, 'update'])->name('palettes.update');
     Route::delete('/palettes/{palette}', [PaletteController::class, 'destroy'])->name('palettes.destroy');
     Route::post('/palettes/{palette}/apply/{design}', [PaletteController::class, 'apply'])->name('palettes.apply');
+
+    // F06: Prepress Preflight Checks
+    Route::get('/orders/{order}/items/{orderItem}/preflight', [ArtworkCheckController::class, 'show'])->name('order-items.preflight.show');
+    Route::post('/orders/{order}/items/{orderItem}/versions/{version}/preflight', [ArtworkCheckController::class, 'store'])->name('order-items.preflight.store');
+
+    // F25: Version-Anchored Design Feedback
+    Route::get('/orders/{order}/items/{orderItem}/feedback', [FeedbackController::class, 'index'])->name('order-items.feedback.index');
+    Route::post('/orders/{order}/items/{orderItem}/versions/{version}/feedback', [FeedbackController::class, 'store'])->name('order-items.feedback.store');
+    Route::post('/feedback/{feedback}/comments', [FeedbackController::class, 'reply'])->name('feedback.comments.store');
+    Route::patch('/feedback/{feedback}/resolve', [FeedbackController::class, 'resolve'])->name('feedback.resolve');
+    Route::patch('/feedback/{feedback}/reopen', [FeedbackController::class, 'reopen'])->name('feedback.reopen');
+    Route::patch('/feedback-comments/{comment}', [FeedbackController::class, 'updateComment'])->name('feedback-comments.update');
+
+    // F07: Version-Specific Proof Approval & Production Gate
+    Route::get('/orders/{order}/items/{orderItem}/proof', [ProofController::class, 'show'])->name('order-items.proof.show');
+    Route::post('/orders/{order}/items/{orderItem}/versions/{version}/proof/send', [ProofController::class, 'send'])->name('order-items.proof.send');
+    Route::post('/orders/{order}/items/{orderItem}/versions/{version}/proof/decide', [ProofController::class, 'decide'])->name('order-items.proof.decide');
+    Route::post('/orders/{order}/items/{orderItem}/release', [ProofController::class, 'release'])->name('order-items.release');
 });

@@ -47,4 +47,12 @@ class Order extends Model
     {
         return $this->hasMany(OrderItem::class)->orderBy('id');
     }
+
+    public function isReadyForProduction(): bool
+    {
+        $this->loadMissing('items');
+
+        return $this->items->isNotEmpty()
+            && $this->items->every(fn (OrderItem $item): bool => $item->hasApprovedLatestArtwork());
+    }
 }
