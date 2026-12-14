@@ -9,6 +9,7 @@
     <script src="{{ asset('js/catalogue-form.js') }}" defer></script>
     <script src="{{ asset('js/whiteboard.js') }}" defer></script>
     <script src="{{ asset('js/palette-panel.js') }}" defer></script>
+    <script src="{{ asset('js/review-proof.js') }}" defer></script>
 </head>
 <body>
 <header class="masthead">

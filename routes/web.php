@@ -31,4 +31,5 @@ Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function ()
     require __DIR__.'/features/artwork.php';
     require __DIR__.'/features/mockup.php';
     require __DIR__.'/features/palettes.php';
+    require __DIR__.'/features/prepress.php';
 });

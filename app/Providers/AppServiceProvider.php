@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\ArtworkVersion;
+use App\Models\FeedbackComment;
 use App\Policies\ArtworkPolicy;
+use App\Policies\FeedbackCommentPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,5 +19,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(ArtworkVersion::class, ArtworkPolicy::class);
+        Gate::policy(FeedbackComment::class, FeedbackCommentPolicy::class);
     }
 }
