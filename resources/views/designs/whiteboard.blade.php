@@ -19,6 +19,8 @@
     <div class="wb-actions">
         <span class="muted" id="wb-status" role="status" aria-live="polite">Ready</span>
         <a class="button button-secondary" href="{{ route('designs.artwork.index', $design) }}">Artwork history ({{ $versions->count() }})</a>
+        <a class="button button-secondary" id="wb-open-mockup"
+            @if ($latestMockupVersion) href="{{ route('mockups.show', $latestMockupVersion) }}" @else hidden @endif>Preview saved artwork</a>
         <button type="button" class="button button-secondary" id="wb-save-version">Save artwork version</button>
         <button type="button" class="button" id="wb-save">Save design</button>
     </div>

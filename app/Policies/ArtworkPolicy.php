@@ -31,6 +31,30 @@ class ArtworkPolicy
             && $user->id === $version->user_id;
     }
 
+    public function viewMockup(User $user, ArtworkVersion $version): bool
+    {
+        if (!$this->view($user, $version)) {
+            return false;
+        }
+
+        $order = $version->orderItem?->order;
+
+        return $version->order_item_id === null || ($order !== null
+            && ($user->id === $order->user_id || $user->belongsToBusiness($order->printing_business_id)));
+    }
+
+    public function configureMockup(User $user, ArtworkVersion $version): bool
+    {
+        if (!$user->hasRole(User::ROLE_CUSTOMER) || !$this->viewMockup($user, $version)) {
+            return false;
+        }
+
+        $ownerId = $version->order_item_id !== null
+            ? $version->orderItem?->order?->user_id : $version->project?->user_id;
+
+        return $ownerId === $user->id;
+    }
+
     public function download(User $user, ArtworkVersion $version): bool
     {
         return $this->view($user, $version);

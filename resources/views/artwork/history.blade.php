@@ -100,6 +100,9 @@
                                 <td>{{ $version->created_at?->format('Y-m-d H:i') }}</td>
                                 <td>
                                     <a class="button button-secondary" href="{{ route('artwork-versions.download', $version) }}">Download</a>
+                                    @can('viewMockup', $version)
+                                        <a class="button button-secondary" href="{{ route('mockups.show', $version) }}">Mockup</a>
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach

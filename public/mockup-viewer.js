@@ -1,0 +1,143 @@
+const page = document.querySelector('#mockup');
+const area = { width: Number(page.dataset.width), height: Number(page.dataset.height) };
+const artwork = { width: Number(page.dataset.artWidth), height: Number(page.dataset.artHeight) };
+const initial = JSON.parse(page.dataset.placement);
+const image = page.querySelector('[data-artwork]');
+const canvas = page.querySelector('[data-print-area]');
+const context = canvas.getContext('2d');
+const form = page.querySelector('[data-placement-form]');
+const placementStatus = page.querySelector('[data-placement-status]');
+const previewStatus = page.querySelector('[data-preview-status]');
+const viewport = page.querySelector('[data-viewer]');
+const pixelRatio = 960 / Math.max(area.width, area.height);
+canvas.width = Math.max(1, Math.round(area.width * pixelRatio));
+canvas.height = Math.max(1, Math.round(area.height * pixelRatio));
+let renderModel = () => {};
+let loaded = false;
+
+function placement() {
+    if (!form) return initial;
+    return Object.fromEntries(Object.keys(initial).map(name => [name, form.elements[name].valueAsNumber]));
+}
+
+function update() {
+    const { x, y, scale, rotation } = placement();
+    const angle = rotation * Math.PI / 180;
+    const width = artwork.width * scale;
+    const height = artwork.height * scale;
+    const halfWidth = (Math.abs(Math.cos(angle)) * width + Math.abs(Math.sin(angle)) * height) / 2;
+    const halfHeight = (Math.abs(Math.sin(angle)) * width + Math.abs(Math.cos(angle)) * height) / 2;
+    const finite = [x, y, scale, rotation].every(Number.isFinite);
+    const precision = [x, y, scale, rotation].every(value => Math.abs(value - Number(value.toFixed(6))) < 1e-9);
+    const valid = finite && precision && x >= 0 && y >= 0 && scale >= 0.01 && scale <= 10
+        && Math.abs(rotation) <= 180 && x - halfWidth >= -1e-6 && y - halfHeight >= -1e-6
+        && x + halfWidth <= area.width + 1e-6 && y + halfHeight <= area.height + 1e-6;
+
+    if (form) {
+        form.querySelector('button[type=submit]').disabled = !valid || !loaded;
+        placementStatus.textContent = valid ? 'Artwork fits inside the printable area.'
+            : 'Keep the artwork inside the printable area. Use up to six decimal places, scale 0.01 to 10, and rotation −180° to 180°.';
+        canvas.dataset.invalid = String(!valid);
+    }
+
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (loaded && finite && scale > 0) {
+        context.save();
+        context.scale(canvas.width / area.width, canvas.height / area.height);
+        context.translate(x, y);
+        context.rotate(angle);
+        context.drawImage(image, -width / 2, -height / 2, width, height);
+        context.restore();
+    }
+    renderModel();
+}
+
+async function enable3D() {
+    if (!page.dataset.model) return;
+    const host = document.createElement('canvas');
+    const gl = host.getContext('webgl2', { antialias: true });
+    if (!gl) return;
+
+    const [three, { GLTFLoader }, { OrbitControls }] = await Promise.all([
+        import('three'),
+        import('./vendor/three/examples/jsm/loaders/GLTFLoader.js'),
+        import('./vendor/three/examples/jsm/controls/OrbitControls.js'),
+    ]);
+    const { scene: product } = await new GLTFLoader().loadAsync(page.dataset.model);
+    const surface = product.getObjectByName('PrintableSurface');
+    if (!surface?.isMesh) throw new Error('Printable surface is missing.');
+
+    const renderer = new three.WebGLRenderer({ canvas: host, context: gl, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const scene = new three.Scene();
+    scene.background = new three.Color('#ede9e2');
+    scene.add(product, new three.HemisphereLight('#ffffff', '#746253', 2));
+    const light = new three.DirectionalLight('#ffffff', 2);
+    light.position.set(3, 4, 4);
+    scene.add(light);
+
+    const texture = new three.CanvasTexture(canvas);
+    texture.flipY = false;
+    texture.colorSpace = three.SRGBColorSpace;
+    surface.material = new three.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: three.DoubleSide });
+    surface.renderOrder = 1;
+
+    const camera = new three.PerspectiveCamera(32, 1, 0.01, 100);
+    camera.position.set(1.7, 1.2, 4.1);
+    const controls = new OrbitControls(camera, host);
+    controls.enablePan = false;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 8;
+    host.tabIndex = 0;
+    host.setAttribute('aria-label', '3D preview. Use arrow keys or drag to rotate.');
+    host.addEventListener('keydown', event => {
+        const turns = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (!turns[event.key]) return;
+        event.preventDefault();
+        const [horizontal, vertical] = turns[event.key];
+        const offset = camera.position.clone().sub(controls.target);
+        const orbit = new three.Spherical().setFromVector3(offset);
+        orbit.theta += horizontal * 0.15;
+        orbit.phi += vertical * 0.15;
+        camera.position.copy(offset.setFromSpherical(orbit.makeSafe()).add(controls.target));
+        controls.update();
+    });
+    controls.addEventListener('change', () => renderer.render(scene, camera));
+    viewport.append(host);
+    viewport.hidden = false;
+    const resize = new ResizeObserver(() => {
+        if (viewport.hidden) return;
+        const { clientWidth, clientHeight } = viewport;
+        if (!clientWidth || !clientHeight) return;
+        renderer.setSize(clientWidth, clientHeight, false);
+        camera.aspect = clientWidth / clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.render(scene, camera);
+    });
+    resize.observe(viewport);
+    host.addEventListener('webglcontextlost', () => {
+        resize.disconnect();
+        viewport.hidden = true;
+        renderModel = () => {};
+        previewStatus.textContent = 'Showing 2D printable area.';
+    });
+    renderModel = () => {
+        texture.needsUpdate = true;
+        renderer.render(scene, camera);
+    };
+    previewStatus.textContent = 'Drag or use arrow keys to rotate the 3D preview.';
+    update();
+}
+
+form?.addEventListener('input', update);
+update();
+try {
+    await image.decode();
+    loaded = true;
+    image.hidden = true;
+    update();
+    await enable3D();
+} catch (error) {
+    previewStatus.textContent = loaded ? 'Showing 2D printable area.' : 'The artwork preview could not be loaded.';
+    console.warn('Mockup preview:', error);
+}

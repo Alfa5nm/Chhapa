@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ArtworkVersion extends Model
 {
@@ -106,6 +108,33 @@ class ArtworkVersion extends Model
                 'notes' => $notes,
             ]);
         }, 3);
+    }
+
+    public function mockupConfigurations(): HasMany
+    {
+        return $this->hasMany(MockupConfiguration::class);
+    }
+
+    public function mockupVariant(): ?ProductVariant
+    {
+        return $this->order_item_id !== null ? $this->orderItem?->variant : $this->project?->variant;
+    }
+
+    /** @return array{int, int}|null */
+    public function mockupImageSize(): ?array
+    {
+        if (!$this->isRasterPreviewable()) {
+            return null;
+        }
+
+        $path = Storage::disk('local')->path($this->snapshot_path);
+        $size = is_file($path) && is_readable($path) ? @getimagesize($path) : false;
+        if (!$size || !in_array($size[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)
+            || $size[0] < 1 || $size[1] < 1) {
+            return null;
+        }
+
+        return [$size[0], $size[1]];
     }
 
     public function isRasterPreviewable(): bool

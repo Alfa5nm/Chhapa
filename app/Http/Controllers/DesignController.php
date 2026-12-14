@@ -90,6 +90,7 @@ class DesignController
             'assets' => $owner->designAssets()->get(),
             'palettes' => $owner->colorPalettes()->with('colors')->get(),
             'versions' => $design->artworkVersions,
+            'latestMockupVersion' => $design->artworkVersions->first(fn ($version) => Gate::allows('viewMockup', $version)),
         ]);
     }
 

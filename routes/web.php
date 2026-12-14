@@ -4,6 +4,7 @@ use App\Http\Controllers\ArtworkController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\PaletteController;
+use App\Http\Controllers\MockupController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,9 @@ Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function ()
     Route::get('/orders/{order}/items/{orderItem}/artwork', [ArtworkController::class, 'orderItemHistory'])->name('order-items.artwork.index');
     Route::post('/orders/{order}/items/{orderItem}/artwork', [ArtworkController::class, 'storeOrderItemVersion'])->name('order-items.artwork.store');
     Route::get('/artwork-versions/{version}/download', [ArtworkController::class, 'downloadVersion'])->name('artwork-versions.download');
+
+    Route::get('/artwork-versions/{version}/mockup', [MockupController::class, 'show'])->name('mockups.show');
+    Route::put('/artwork-versions/{version}/mockup', [MockupController::class, 'update'])->name('mockups.update');
 
     // F24: Palette Generation & Application
     Route::get('/palettes', [PaletteController::class, 'index'])->name('palettes.index');
