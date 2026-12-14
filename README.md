@@ -11,7 +11,7 @@ Chhapa is a Laravel application for commercial printing. Customers can browse pr
 | `app/Http/Controllers` | Request coordination and responses |
 | `app/Http/Requests` | Input validation |
 | `app/Policies` | Permissions and business ownership |
-| `routes/web.php` | Route mappings and middleware |
+| `routes/web.php`, `routes/features` | Shared routes and middleware, plus route files grouped by feature |
 | `database/migrations`, `database/seeders` | Database schema and local demo data |
 | `public/css`, `public/js`, `public/models`, `public/vendor` | Browser assets, 3D models, and bundled browser libraries |
 | `storage` | Runtime files and private artwork |
@@ -19,6 +19,8 @@ Chhapa is a Laravel application for commercial printing. Customers can browse pr
 | `docs/srs`, `docs/sprint-*`, `docs/evidence` | Requirements, sprint notes, and verification evidence |
 
 This layout follows Section 6 of the revised CSE470 project outline and the Week 4 MVC lecture. For example, the mockup route dispatches to `MockupController`. `ArtworkPolicy` checks access, `SaveMockupRequest` validates placement inputs, and `PrintableArea` checks whether the rotated artwork fits. The Blade view and browser script render the preview and controls.
+
+See the [Sprint 2 team guide](docs/sprint-2/README.md) for feature ownership, source links, and dependencies.
 
 ## Local setup
 
@@ -58,7 +60,7 @@ For the existing Windows workspace, the local XAMPP MariaDB instance uses port 3
 Run `composer test` for the feature suite on in-memory SQLite. Use the seeded MySQL or MariaDB app for browser checks.
 
 - [Sprint 1 SRS and screenshots](docs/srs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx) and [verification record](docs/evidence/sprint-1/TEST_RESULTS.md)
-- [Sprint 2 F21 SRS](docs/srs/Chhapa_CSE470_SRS_Sprint2_F21.docx), [implementation notes](docs/sprint-2/F21.md), and [browser evidence](docs/evidence/sprint-2/f21/README.md)
+- [Sprint 2 F21 SRS](docs/srs/Chhapa_CSE470_SRS_Sprint2_F21.docx), [implementation notes](docs/sprint-2/member-03-mockup/README.md), and [browser evidence](docs/evidence/sprint-2/f21/README.md)
 - [Sprint 1 GitHub publication record](docs/sprint-1/PUBLICATION.md)
 
 The SRS records AI assistance and member contributions. OpenAI Codex assisted with implementation, testing, and documentation.
