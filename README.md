@@ -15,7 +15,7 @@ Chhapa is a Laravel application for commercial printing. Customers can browse pr
 | `database/migrations`, `database/seeders` | Database schema and local demo data |
 | `public/css`, `public/js`, `public/models`, `public/vendor` | Browser assets, 3D models, and bundled browser libraries |
 | `storage` | Runtime files and private artwork |
-| `tests/Feature` | HTTP and database workflow tests |
+| `tests/Workflows` | HTTP and database workflow tests |
 | `docs/srs`, `docs/sprint-*`, `docs/evidence` | Requirements, sprint notes, and verification evidence |
 
 This layout follows Section 6 of the revised CSE470 project outline and the Week 4 MVC lecture. For example, the mockup route dispatches to `MockupController`. `ArtworkPolicy` checks access, `SaveMockupRequest` validates placement inputs, and `PrintableArea` checks whether the rotated artwork fits. The Blade view and browser script render the preview and controls.

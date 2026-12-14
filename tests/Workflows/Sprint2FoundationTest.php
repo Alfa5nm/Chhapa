@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Workflows;
 
 use App\Models\Order;
 use App\Models\PrintingBusiness;

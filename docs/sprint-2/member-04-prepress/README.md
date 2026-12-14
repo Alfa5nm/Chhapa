@@ -12,4 +12,4 @@ The shared foundation is [Order](../../../app/Models/Order.php), [OrderItem](../
 
 [Prepress routes](../../../routes/features/prepress.php) connect to the [preflight](../../../app/Http/Controllers/ArtworkCheckController.php), [proof](../../../app/Http/Controllers/ProofController.php), and [feedback](../../../app/Http/Controllers/FeedbackController.php) controllers. Preflight and proof review link to the exact artwork version in the mockup viewer. Preflight checks the saved rotated placement and locks placement edits for that version.
 
-[ReviewAndProofTest](../../../tests/Feature/ReviewAndProofTest.php) covers the review flow, denied cross-business access, and a new upload after proof approval.
+[ReviewAndProofTest](../../../tests/Workflows/ReviewAndProofTest.php) covers the review flow, denied cross-business access, and a new upload after proof approval.

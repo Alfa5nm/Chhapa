@@ -2,7 +2,7 @@
 <phpunit colors="true" cacheDirectory=".phpunit.cache">
     <testsuites>
         <testsuite name="Chhapa">
-            <directory>tests/Feature</directory>
+            <directory>tests/Workflows</directory>
         </testsuite>
     </testsuites>
     <php>
