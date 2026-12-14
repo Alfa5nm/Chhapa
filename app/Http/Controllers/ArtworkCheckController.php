@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -66,37 +67,35 @@ class ArtworkCheckController
         abort_if($orderItem->order_id !== $order->id || $version->order_item_id !== $orderItem->id, 404);
         Gate::authorize('reviewArtwork', $order);
 
-        $autoFindings = ArtworkCheck::inspectVersion($version, $orderItem);
-        $submittedChecks = (array) $request->input('checks', []);
-        $findings = [];
+        $check = DB::transaction(function () use ($request, $version, $orderItem): ArtworkCheck {
+            $locked = ArtworkVersion::lockForUpdate()->findOrFail($version->id);
+            $autoFindings = ArtworkCheck::inspectVersion($locked, $orderItem);
+            $submittedChecks = (array) $request->input('checks', []);
+            $findings = [];
 
-        foreach (array_keys(ArtworkCheck::CHECK_LABELS) as $key) {
-            $submitted = is_array($submittedChecks[$key] ?? null) ? $submittedChecks[$key] : [];
-            $default = $autoFindings[$key] ?? ['status' => ArtworkCheck::CHECK_STATUS_PASS, 'message' => ''];
+            foreach ($autoFindings as $key => $default) {
+                if ($key === ArtworkCheck::CHECK_PRINTABLE_AREA && $locked->savedMockupPlacementFits() === false) {
+                    $findings[$key] = $default;
+                    continue;
+                }
 
-            $status = $submitted['status'] ?? $default['status'];
-            if (!in_array($status, ArtworkCheck::CHECK_STATUSES, true)) {
-                $status = $default['status'];
+                $submitted = $submittedChecks[$key] ?? [];
+                $message = trim((string) ($submitted['message'] ?? ''));
+
+                $findings[$key] = [
+                    'status' => $submitted['status'] ?? $default['status'],
+                    'message' => $message !== '' ? $message : $default['message'],
+                ];
             }
 
-            $message = isset($submitted['message']) && trim((string) $submitted['message']) !== ''
-                ? trim((string) $submitted['message'])
-                : $default['message'];
-
-            $findings[$key] = [
-                'status' => $status,
-                'message' => $message,
-            ];
-        }
-
-        $notes = $request->filled('notes') ? trim((string) $request->input('notes')) : null;
-        $check = ArtworkCheck::recordForVersion(
-            version: $version,
-            reviewer: $request->user(),
-            result: (string) ($request->input('result') ?? ''),
-            findings: $findings,
-            notes: $notes,
-        );
+            return ArtworkCheck::recordForVersion(
+                version: $locked,
+                reviewer: $request->user(),
+                result: (string) ($request->input('result') ?? ''),
+                findings: $findings,
+                notes: $request->filled('notes') ? trim((string) $request->input('notes')) : null,
+            );
+        }, 3);
 
         if ($request->expectsJson()) {
             return response()->json([

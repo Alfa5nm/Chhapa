@@ -16,7 +16,7 @@ From **Artwork history**, open an order item's version history and choose **Mock
 - Ink & Clay MUG-01, 11 oz Gloss Sublimation, uses a 210 × 90 mm wrap.
 - Threadline TEE-01, M Standard Screen printing, uses a 280 × 350 mm front.
 - Placement stores the artwork center in millimetres from the area's top-left. Scale 1 fits the original aspect ratio inside the area. Rotation is in degrees, clockwise in the flat preview. The server checks the full rotated rectangle using the saved file dimensions.
-- The whiteboard reads the structured area from `ProductVariant::productTemplate` and `ProductTemplate::printableArea`. Preflight can call `PrintableArea::containsPlacement()` with the center, scaled width and height, and rotation. Proof review can link to `route('mockups.show', $version)`.
+- The whiteboard reads the structured area from `ProductVariant::productTemplate` and `ProductTemplate::printableArea`. Preflight can call `PrintableArea::containsPlacement()` with the center, scaled width and height, and rotation. Preflight and proof review link to `route('mockups.show', $version)`. After preflight, upload a new artwork version to change placement.
 - PNG and JPEG are shown through the private artwork route. PDF and SVG are available through the protected download. The 2D area preview remains usable without WebGL. Print appearance can vary from either preview.
 
 ## Assets

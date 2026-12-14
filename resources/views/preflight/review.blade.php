@@ -80,9 +80,9 @@
                 </div>
                 <div class="wb-toolbar">
                     <a class="button button-secondary" href="{{ route('artwork-versions.download', $selectedVersion) }}">Download file</a>
-                    @if (\Illuminate\Support\Facades\Route::has('mockup.show'))
-                        <a class="button button-secondary" href="{{ route('mockup.show', [$order, $orderItem]) }}">Open Mockup Viewer</a>
-                    @endif
+                    @can('viewMockup', $selectedVersion)
+                        <a class="button button-secondary" href="{{ route('mockups.show', $selectedVersion) }}">Open Mockup Viewer</a>
+                    @endcan
                 </div>
             </div>
 

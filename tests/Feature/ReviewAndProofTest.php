@@ -94,6 +94,36 @@ class ReviewAndProofTest extends TestCase
         ]);
     }
 
+    public function test_review_uses_the_exact_mockup_version_and_blocks_out_of_bounds_saved_placement(): void
+    {
+        $first = $this->uploadOrderItemVersion('v1.png', 'Initial upload');
+        $version = $this->uploadOrderItemVersion('v2.png', 'Revised artwork');
+        $area = $this->mugVariant->productTemplate()->create(['product_type' => 'mug'])
+            ->printableArea()->create(['surface_name' => 'Wrap', 'width' => 210, 'height' => 90]);
+
+        $version->mockupConfigurations()->create([
+            'printable_area_id' => $area->id, 'x' => 105, 'y' => 10, 'scale' => 1, 'rotation' => 45,
+        ]);
+
+        $this->actingAs($this->inkDesigner)
+            ->get(route('order-items.preflight.show', [$this->order, $this->orderItem, 'version_id' => $first->id]))
+            ->assertOk()->assertSee(route('mockups.show', $first));
+        $this->get(route('order-items.proof.show', [$this->order, $this->orderItem]))
+            ->assertOk()->assertSee(route('mockups.show', $version));
+
+        $this->postJson(route('order-items.preflight.store', [$this->order, $this->orderItem, $version]), [
+            'result' => ArtworkCheck::RESULT_PASSED, 'checks' => $this->passingChecksPayload(),
+        ])->assertCreated()
+            ->assertJsonPath('check.result', ArtworkCheck::RESULT_FAILED)
+            ->assertJsonPath('check.findings.printable_area.status', ArtworkCheck::CHECK_STATUS_FAIL);
+
+        $this->actingAs($this->customer)->get(route('mockups.show', $version))
+            ->assertOk()->assertSee('Preflight has reviewed this version.')->assertDontSee('Save placement');
+        $this->putJson(route('mockups.update', $version), [
+            'printable_area_id' => $area->id, 'x' => 105, 'y' => 45, 'scale' => 0.75, 'rotation' => 0,
+        ])->assertUnprocessable()->assertJsonValidationErrors('placement');
+    }
+
     public function test_failed_preflight_blocks_proof_sending_and_production_release(): void
     {
         $v1 = $this->uploadOrderItemVersion('v1-lowres.png', 'Initial upload');

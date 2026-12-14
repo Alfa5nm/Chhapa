@@ -230,7 +230,13 @@ class ArtworkCheck extends Model
             }
         }
 
-        if ($outOfBounds !== []) {
+        $placementFits = $version->savedMockupPlacementFits();
+        if ($placementFits === false) {
+            $findings[self::CHECK_PRINTABLE_AREA] = [
+                'status' => self::CHECK_STATUS_FAIL,
+                'message' => 'Saved mockup placement does not fit the printable area after rotation and scaling.',
+            ];
+        } elseif ($outOfBounds !== []) {
             $findings[self::CHECK_PRINTABLE_AREA] = [
                 'status' => self::CHECK_STATUS_FAIL,
                 'message' => 'Design elements extend outside printable area bounds: '.implode(', ', $outOfBounds).'.',
@@ -238,7 +244,9 @@ class ArtworkCheck extends Model
         } else {
             $findings[self::CHECK_PRINTABLE_AREA] = [
                 'status' => self::CHECK_STATUS_PASS,
-                'message' => 'All artwork elements sit within printable area bounds.',
+                'message' => $placementFits === true
+                    ? 'Saved mockup placement fits the printable area after rotation and scaling.'
+                    : 'All inspected artwork elements sit within printable area bounds.',
             ];
         }
 

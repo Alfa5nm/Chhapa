@@ -178,6 +178,24 @@ class ArtworkVersion extends Model
         return $this->hasMany(MockupConfiguration::class);
     }
 
+    public function savedMockupPlacementFits(): ?bool
+    {
+        $area = $this->mockupVariant()?->productTemplate?->printableArea;
+        if ($area === null) {
+            return null;
+        }
+
+        $this->loadMissing('mockupConfigurations');
+        $placement = $this->mockupConfigurations->firstWhere('printable_area_id', $area->id);
+        if ($placement === null) {
+            return null;
+        }
+
+        $pixels = $this->mockupImageSize();
+
+        return $pixels !== null && $placement->fitsArtwork($area, $pixels);
+    }
+
     public function mockupVariant(): ?ProductVariant
     {
         return $this->order_item_id !== null ? $this->orderItem?->variant : $this->project?->variant;

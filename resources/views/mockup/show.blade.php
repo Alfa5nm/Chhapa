@@ -45,6 +45,9 @@
                     <div><button class="button" type="submit">Save placement</button></div>
                 </form>
             @else
+                @if ($placementReviewed)
+                    <p class="muted">Preflight has reviewed this version. Upload a new version to change the placement.</p>
+                @endif
                 <p class="muted">X {{ $placement['x'] }} mm · Y {{ $placement['y'] }} mm · Scale {{ $placement['scale'] }} · Rotation {{ $placement['rotation'] }}°</p>
             @endif
         </section>

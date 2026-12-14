@@ -1,6 +1,6 @@
 # Chhapa
 
-Chhapa is a Laravel application for commercial printing. Customers can browse printer catalogues, create designs, manage artwork versions and palettes, and preview saved artwork on supported products. Printer staff manage their own catalogue and can inspect artwork attached to their orders.
+Chhapa is a Laravel application for commercial printing. Customers can browse printer catalogues, create designs, manage artwork versions and palettes, preview saved artwork on supported products, and approve version-specific proofs. Printer staff manage their own catalogue and can inspect artwork attached to their orders.
 
 ## Directory structure
 
@@ -60,7 +60,7 @@ For the existing Windows workspace, the local XAMPP MariaDB instance uses port 3
 Run `composer test` for the feature suite on in-memory SQLite. Use the seeded MySQL or MariaDB app for browser checks.
 
 - [Sprint 1 SRS and screenshots](docs/srs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx) and [verification record](docs/evidence/sprint-1/TEST_RESULTS.md)
-- [Sprint 2 F21 SRS](docs/srs/Chhapa_CSE470_SRS_Sprint2_F21.docx), [implementation notes](docs/sprint-2/member-03-mockup/README.md), and [browser evidence](docs/evidence/sprint-2/f21/README.md)
+- [Sprint 2 SRS](docs/srs/Chhapa_CSE470_SRS_Sprint2.docx), [implementation notes](docs/sprint-2/member-03-mockup/README.md), and [combined verification](docs/evidence/sprint-2/README.md)
 - [Sprint 1 GitHub publication record](docs/sprint-1/PUBLICATION.md)
 
 The SRS records AI assistance and member contributions. OpenAI Codex assisted with implementation, testing, and documentation.

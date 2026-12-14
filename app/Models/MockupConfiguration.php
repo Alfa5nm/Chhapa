@@ -14,6 +14,16 @@ class MockupConfiguration extends Model
         return ['x' => 'float', 'y' => 'float', 'scale' => 'float', 'rotation' => 'float'];
     }
 
+    /** @param array{int, int} $pixels */
+    public function fitsArtwork(PrintableArea $area, array $pixels): bool
+    {
+        [$width, $height] = $area->fittedArtworkSize(...$pixels);
+
+        return $area->containsPlacement(
+            $this->x, $this->y, $width * $this->scale, $height * $this->scale, $this->rotation,
+        );
+    }
+
     public function artworkVersion(): BelongsTo
     {
         return $this->belongsTo(ArtworkVersion::class);

@@ -74,10 +74,10 @@
 
             <div class="wb-toolbar">
                 <a class="button button-secondary" href="{{ route('artwork-versions.download', $latestVersion) }}">Download v{{ $latestVersion->version }}</a>
-                @if (\Illuminate\Support\Facades\Route::has('mockup.show'))
-                    <a class="button button-secondary" href="{{ route('mockup.show', [$order, $orderItem]) }}">View 3D Mockup</a>
-                @endif
-                @if ($latestVersion->project)
+                @can('viewMockup', $latestVersion)
+                    <a class="button button-secondary" href="{{ route('mockups.show', $latestVersion) }}">View 3D Mockup</a>
+                @endcan
+                @if ($latestVersion->project && auth()->user()->can('view', $latestVersion->project))
                     <a class="button button-secondary" href="{{ route('designs.show', $latestVersion->project) }}">Revise in Whiteboard</a>
                 @endif
             </div>
