@@ -22,4 +22,4 @@ All six were captured on **16 November 2026, around 00:02–00:05 Asia/Dhaka**, 
 | catalogue-invalid-quantity.png | http://127.0.0.1:8000/workspace/5/edit | Ink & Clay admin; server rejects maximum 1 below minimum 12 |
 | catalogue-tenant-check.png | http://127.0.0.1:8000/workspace/5/edit | Threadline admin; HTTP 403 denial |
 
-All six markers are resolved in `docs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx`; original SRS preserved. Source revision: uncommitted local main, no SHA. `source-sha256.txt` records source hashes; `screenshot-sha256.txt` records image hashes and exact timestamps. The evidence product remains published with size 11 oz and range 12–500 after verifying and restoring an edit to 15 oz.
+All six markers are resolved in `docs/srs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx`; original SRS preserved. Source revision: uncommitted local main, no SHA. `source-sha256.txt` records source hashes; `screenshot-sha256.txt` records image hashes and exact timestamps. The evidence product remains published with size 11 oz and range 12–500 after verifying and restoring an edit to 15 oz.

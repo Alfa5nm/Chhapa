@@ -66,6 +66,7 @@ class DatabaseSeeder extends Seeder
             }
 
             $this->seedTemplates();
+            $this->call(MockupSeeder::class);
         });
     }
 

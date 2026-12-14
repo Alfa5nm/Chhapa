@@ -2,7 +2,7 @@
 
 **Goal** — Implement F01, the business-specific printing catalogue.
 
-**Attainment, 16 November 2026 (Asia/Dhaka)** — F01 is implemented and locally verified; F02–F25 remain planned. All twelve feature tests passed on SQLite with 81 assertions. The isolated MariaDB 10.4.32 database migrated and seeded successfully. Real Chrome checks passed for creation/editing, draft privacy, publication, server validation, second-business denial, provider filters and a focused mobile-width check. Six genuine screenshots are captured and inserted into `docs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx`; original SRS retained. No application source changes were needed during this verification pass.
+**Attainment, 16 November 2026 (Asia/Dhaka)** — F01 is implemented and locally verified; F02–F25 remain planned. All twelve feature tests passed on SQLite with 81 assertions. The isolated MariaDB 10.4.32 database migrated and seeded successfully. Real Chrome checks passed for creation/editing, draft privacy, publication, server validation, second-business denial, provider filters and a focused mobile-width check. Six genuine screenshots are captured and inserted into `docs/srs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx`; original SRS retained. No application source changes were needed during this verification pass.
 
 **Evidence** — See the [test results](../evidence/sprint-1/TEST_RESULTS.md), raw PHPUnit output, source/image hash inventories, and [screenshot manifest](../evidence/sprint-1/SCREENSHOT_MANIFEST.md).
 

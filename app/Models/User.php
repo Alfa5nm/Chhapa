@@ -79,6 +79,21 @@ class User extends Authenticatable
         return $this->hasMany(ColorPalette::class)->orderByDesc('updated_at');
     }
 
+    public function artworkChecks(): HasMany
+    {
+        return $this->hasMany(ArtworkCheck::class)->orderByDesc('created_at');
+    }
+
+    public function feedbackComments(): HasMany
+    {
+        return $this->hasMany(FeedbackComment::class)->orderByDesc('created_at');
+    }
+
+    public function proofApprovals(): HasMany
+    {
+        return $this->hasMany(ProofApproval::class)->orderByDesc('approved_at');
+    }
+
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);

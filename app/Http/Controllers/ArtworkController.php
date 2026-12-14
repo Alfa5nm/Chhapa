@@ -197,6 +197,7 @@ class ArtworkController
                     'notes' => $version->notes,
                     'created_at' => $version->created_at?->toIso8601String(),
                     'download_url' => route('artwork-versions.download', $version),
+                    'mockup_url' => Gate::allows('viewMockup', $version) ? route('mockups.show', $version) : null,
                 ],
             ], 201);
         }

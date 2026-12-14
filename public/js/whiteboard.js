@@ -139,33 +139,35 @@ if (wbApp) {
         statusEl.classList.remove('error');
     }
 
-    function render() {
+    function render(snapshot = false) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // White printable surface
-        ctx.fillStyle = '#fffdf8';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (!snapshot) {
+            // White printable surface
+            ctx.fillStyle = '#fffdf8';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Subtle 10mm reference grid
-        ctx.strokeStyle = '#efe7da';
-        ctx.lineWidth = 1;
-        for (let gx = 10; gx < projectW; gx += 10) {
-            const px = Math.round(gx * scale) + 0.5;
-            ctx.beginPath();
-            ctx.moveTo(px, 0);
-            ctx.lineTo(px, canvas.height);
-            ctx.stroke();
-        }
-        for (let gy = 10; gy < projectH; gy += 10) {
-            const py = Math.round(gy * scale) + 0.5;
-            ctx.beginPath();
-            ctx.moveTo(0, py);
-            ctx.lineTo(canvas.width, py);
-            ctx.stroke();
+            // Subtle 10mm reference grid
+            ctx.strokeStyle = '#efe7da';
+            ctx.lineWidth = 1;
+            for (let gx = 10; gx < projectW; gx += 10) {
+                const px = Math.round(gx * scale) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(px, 0);
+                ctx.lineTo(px, canvas.height);
+                ctx.stroke();
+            }
+            for (let gy = 10; gy < projectH; gy += 10) {
+                const py = Math.round(gy * scale) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(0, py);
+                ctx.lineTo(canvas.width, py);
+                ctx.stroke();
+            }
         }
 
         elements.forEach((el, index) => {
-            drawElement(el, index === selectedIndex);
+            drawElement(el, !snapshot && index === selectedIndex);
         });
     }
 
@@ -959,12 +961,13 @@ if (wbApp) {
             statusEl.classList.remove('error');
 
             try {
-                const previousSelected = selectedIndex;
-                selectedIndex = -1;
-                render();
-                const snapshotData = canvas.toDataURL('image/png');
-                selectedIndex = previousSelected;
-                render();
+                render(true);
+                let snapshotData;
+                try {
+                    snapshotData = canvas.toDataURL('image/png');
+                } finally {
+                    render();
+                }
 
                 const response = await fetch(versionSaveUrl, {
                     method: 'POST',
@@ -985,6 +988,11 @@ if (wbApp) {
                 }
 
                 statusEl.textContent = body.message || 'Artwork version saved';
+                const mockupLink = document.querySelector('#wb-open-mockup');
+                if (mockupLink && body.version?.mockup_url) {
+                    mockupLink.href = body.version.mockup_url;
+                    mockupLink.hidden = false;
+                }
             } catch (err) {
                 statusEl.textContent = err.message || 'Version save failed';
                 statusEl.classList.add('error');

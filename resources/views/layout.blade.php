@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Catalogue') · Chhapa</title>
-    <link rel="stylesheet" href="{{ asset('chhapa.css') }}">
-    <script src="{{ asset('catalogue-form.js') }}" defer></script>
-    <script src="{{ asset('whiteboard.js') }}" defer></script>
-    <script src="{{ asset('palette-panel.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/chhapa.css') }}">
+    <script src="{{ asset('js/catalogue-form.js') }}" defer></script>
+    <script src="{{ asset('js/whiteboard.js') }}" defer></script>
+    <script src="{{ asset('js/palette-panel.js') }}" defer></script>
+    <script src="{{ asset('js/review-proof.js') }}" defer></script>
 </head>
 <body>
 <header class="masthead">

@@ -15,6 +15,19 @@
     </div>
 </header>
 
+@if ($scopeOrderItem)
+    <nav class="subnav-tabs" aria-label="Order item review workflow">
+        <a class="button button-secondary active" href="{{ route('order-items.artwork.index', [$scopeOrderItem->order, $scopeOrderItem]) }}">Artwork history</a>
+        @can('reviewArtwork', $scopeOrderItem->order)
+            <a class="button button-secondary" href="{{ route('order-items.preflight.show', [$scopeOrderItem->order, $scopeOrderItem]) }}">Preflight review</a>
+        @endcan
+        @can('commentOnFeedback', $scopeOrderItem->order)
+            <a class="button button-secondary" href="{{ route('order-items.feedback.index', [$scopeOrderItem->order, $scopeOrderItem]) }}">Design feedback</a>
+        @endcan
+        <a class="button button-secondary" href="{{ route('order-items.proof.show', [$scopeOrderItem->order, $scopeOrderItem]) }}">Proof approval</a>
+    </nav>
+@endif
+
 @if ($errors->any())
     <section class="notice error" role="alert">
         <strong>Check the uploaded file</strong>
@@ -100,6 +113,9 @@
                                 <td>{{ $version->created_at?->format('Y-m-d H:i') }}</td>
                                 <td>
                                     <a class="button button-secondary" href="{{ route('artwork-versions.download', $version) }}">Download</a>
+                                    @can('viewMockup', $version)
+                                        <a class="button button-secondary" href="{{ route('mockups.show', $version) }}">Mockup</a>
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach
@@ -142,7 +158,16 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <a class="button button-secondary" href="{{ route('order-items.artwork.index', [$item->order, $item]) }}">Open version history</a>
+                                        <div class="wb-toolbar">
+                                            <a class="button button-secondary" href="{{ route('order-items.artwork.index', [$item->order, $item]) }}">Versions</a>
+                                            @can('reviewArtwork', $item->order)
+                                                <a class="button button-secondary" href="{{ route('order-items.preflight.show', [$item->order, $item]) }}">Preflight</a>
+                                            @endcan
+                                            @can('commentOnFeedback', $item->order)
+                                                <a class="button button-secondary" href="{{ route('order-items.feedback.index', [$item->order, $item]) }}">Feedback</a>
+                                            @endcan
+                                            <a class="button button-secondary" href="{{ route('order-items.proof.show', [$item->order, $item]) }}">Proof</a>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

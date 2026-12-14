@@ -38,4 +38,49 @@ class OrderItem extends Model
     {
         return $this->hasOne(ArtworkVersion::class)->latestOfMany('version');
     }
+
+    public function feedbackThreads(): HasMany
+    {
+        return $this->hasMany(DesignFeedback::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public function proofApprovals(): HasMany
+    {
+        return $this->hasMany(ProofApproval::class)->orderByDesc('id');
+    }
+
+    /**
+     * Verify that the latest ArtworkVersion has an active, non-invalidated approved ProofApproval
+     * and did not fail preflight. Approving an older version (e.g. v2) never authorizes v3.
+     */
+    public function hasApprovedLatestArtwork(): bool
+    {
+        $latest = $this->latestArtworkVersion()->first();
+        if ($latest === null || !$latest->hasPassedPreflight()) {
+            return false;
+        }
+
+        return $latest->proofApprovals()
+            ->where('order_item_id', $this->id)
+            ->where('decision', ProofApproval::DECISION_APPROVED)
+            ->whereNull('invalidated_at')
+            ->exists();
+    }
+
+    public function isReadyForProduction(): bool
+    {
+        return $this->hasApprovedLatestArtwork();
+    }
+
+    /**
+     * @return array{0: float, 1: float}|null
+     */
+    public function printableDimensionsMm(): ?array
+    {
+        $this->loadMissing('variant.product');
+
+        return $this->variant !== null
+            ? DesignProject::dimensionsForVariant($this->variant)
+            : null;
+    }
 }

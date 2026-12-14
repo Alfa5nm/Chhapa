@@ -72,6 +72,11 @@ class DesignProject extends Model
      */
     public static function dimensionsForVariant(ProductVariant $variant): array
     {
+        $area = $variant->productTemplate?->printableArea;
+        if ($area !== null) {
+            return [$area->width, $area->height];
+        }
+
         if (preg_match('/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/u', $variant->printable_area, $matches)) {
             $width = (float) $matches[1];
             $height = (float) $matches[2];
