@@ -2,7 +2,7 @@
 
 Verified on 16 November 2026 (Asia/Dhaka).
 
-- Original SRS preserved; separate output: `docs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx`.
+- Original SRS preserved; separate output: `docs/srs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx`.
 - Six genuine PNGs inserted; all `[[SCREENSHOT:F01-01]]` through `F01-06` markers resolved.
 - F01 status, current MVC names, runtime, test outcomes, repository URL, sprint attainment and AI assistance updated. F02–F25 remain planned; student contributions and submission/access confirmations remain explicit.
 - Rendered through Microsoft Word PDF export. The packaged `render_docx.py` initially failed because LibreOffice is absent; its rasterization function then generated PNGs from Word's exported PDF through a task-local conversion adapter. No installed desktop LibreOffice was used.

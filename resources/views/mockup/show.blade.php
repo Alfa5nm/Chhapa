@@ -52,7 +52,7 @@
     <script type="importmap">
         { "imports": { "three": @json(asset('vendor/three/build/three.module.min.js')) } }
     </script>
-    <script type="module" src="{{ asset('mockup-viewer.js') }}"></script>
+    <script type="module" src="{{ asset('js/mockup-viewer.js') }}"></script>
 @elseif ($hasImage)
     <section class="panel stack">
         <h2>Static artwork preview</h2>

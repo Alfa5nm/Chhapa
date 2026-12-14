@@ -60,8 +60,8 @@ async function enable3D() {
 
     const [three, { GLTFLoader }, { OrbitControls }] = await Promise.all([
         import('three'),
-        import('./vendor/three/examples/jsm/loaders/GLTFLoader.js'),
-        import('./vendor/three/examples/jsm/controls/OrbitControls.js'),
+        import('../vendor/three/examples/jsm/loaders/GLTFLoader.js'),
+        import('../vendor/three/examples/jsm/controls/OrbitControls.js'),
     ]);
     const { scene: product } = await new GLTFLoader().loadAsync(page.dataset.model);
     const surface = product.getObjectByName('PrintableSurface');

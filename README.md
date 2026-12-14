@@ -1,13 +1,28 @@
 # Chhapa
 
-Chhapa is a commercial printing catalogue. Guests browse published offerings by printer and product type. A printing business administrator signs in to configure products and variants, then chooses whether each offering is draft, published or archived.
+Chhapa is a Laravel application for commercial printing. Customers can browse printer catalogues, create designs, manage artwork versions and palettes, and preview saved artwork on supported products. Printer staff manage their own catalogue and can inspect artwork attached to their orders.
+
+## Directory structure
+
+| Directory | Responsibility |
+| --- | --- |
+| `app/Models` | Eloquent records, relationships, and domain rules |
+| `resources/views` | Blade views grouped by feature |
+| `app/Http/Controllers` | Request coordination and responses |
+| `app/Http/Requests` | Input validation |
+| `app/Policies` | Permissions and business ownership |
+| `routes/web.php` | Route mappings and middleware |
+| `database/migrations`, `database/seeders` | Database schema and local demo data |
+| `public/css`, `public/js`, `public/models`, `public/vendor` | Browser assets, 3D models, and bundled browser libraries |
+| `storage` | Runtime files and private artwork |
+| `tests/Feature` | HTTP and database workflow tests |
+| `docs/srs`, `docs/sprint-*`, `docs/evidence` | Requirements, sprint notes, and verification evidence |
+
+This layout follows Section 6 of the revised CSE470 project outline and the Week 4 MVC lecture. For example, the mockup route dispatches to `MockupController`. `ArtworkPolicy` checks access, `SaveMockupRequest` validates placement inputs, and `PrintableArea` checks whether the rotated artwork fits. The Blade view and browser script render the preview and controls.
 
 ## Local setup
 
-Use PHP 8.2 or newer with PDO MySQL, PDO SQLite for tests, and the extensions required by Laravel 12 and PHPUnit 11. Install Composer 2 and have MySQL 8 available. For Apache, point the virtual host document root at the project's `public` directory and enable `mod_rewrite` and `AllowOverride FileInfo` for that directory. You can also use Laravel's local development server below.
-
-1. Create a dedicated empty MySQL database, for example `chhapa_dev`, and give a local database account privileges on that database.
-2. Run these commands from the repository root in PowerShell. If XAMPP PHP is installed outside PATH, add its PHP directory to this PowerShell session first.
+Install PHP and Composer 2. Enable the extensions required by Laravel and PHPUnit, including PDO MySQL, PDO SQLite, and GD. Use MySQL or MariaDB and create a dedicated database such as `chhapa_dev`.
 
 ```powershell
 composer install
@@ -15,7 +30,7 @@ Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-3. Set the local database credentials in `.env`. Set `CHHAPA_DEMO_PASSWORD` to a new local-only password between 12 and 72 bytes. Then run:
+Set the database connection in `.env` and set `CHHAPA_DEMO_PASSWORD` to a local-only password between 12 and 72 bytes. Then run:
 
 ```powershell
 php artisan migrate
@@ -23,47 +38,27 @@ php artisan db:seed
 php artisan serve
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Sign in using the password you set.
+Open [the local app](http://127.0.0.1:8000). When using Apache, set the document root to `public/` and enable URL rewriting.
 
-| Demo role | Email | Catalogue |
-| --- | --- | --- |
-| Ink & Clay administrator | ink@example.test | Mugs and posters |
-| Threadline administrator | thread@example.test | T-shirts |
-| Customer | customer@example.test | Published offerings |
+| Demo role | Email |
+| --- | --- |
+| Ink & Clay administrator | ink@example.test |
+| Ink & Clay prepress designer | designer@example.test |
+| Threadline administrator | thread@example.test |
+| Customer | customer@example.test |
 
-The demo seeder runs in the local environment and preserves existing records when rerun. Give it a dedicated development database.
-
-## Testing
-
-Run `composer test`. The automated suite uses in-memory SQLite and covers F01-T01 through F01-T12. Also migrate and exercise the seeded application against MySQL before collecting browser evidence. See [test results](docs/evidence/sprint-1/TEST_RESULTS.md) and the [screenshot manifest](docs/evidence/sprint-1/SCREENSHOT_MANIFEST.md).
-
-## Sprint 1 implementation
-
-- Eloquent models and migrations represent printers, users, products and variants. A nullable managed-business foreign key identifies a catalogue administrator's business.
-- Session authentication handles sign-in. The product policy checks ownership, the admin controller saves through a business-scoped query, and public queries require published status.
-- A Form Request validates product data and business-specific SKUs. The catalogue options model checks supported combinations. Product and variant changes are written in one transaction.
-- Blade renders the workspace and catalogue. Vanilla JavaScript updates option choices and adds or removes variant inputs.
-
-Initial options cover mugs, posters and T-shirts. Each business selects which valid combinations to offer. A single administrator account manages one business. Saving replaces the offering's variant rows. Preserve stable variant identities before future order records reference variants.
-
-The team repository is [Alfa5nm/Chhapa](https://github.com/Alfa5nm/Chhapa).
-
-## Verification and submission evidence
-
-On 16 November 2026 (Asia/Dhaka), all 12 tests passed with 81 assertions on SQLite. The dedicated MariaDB database migrated and seeded successfully; real Chrome walkthroughs verified creation, editing, publication, draft privacy, validation and business isolation. Six genuine screenshots are under `docs/evidence/sprint-1/screenshots/` and inserted into `docs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx`. Original SRS preserved. See the evidence records and Sprint 1 report for limits and pending team/submission checks.
-
-The project, tests, screenshots and SRS were subsequently committed and pushed to public `main` at the team's request. The initial implementation/evidence commit is [abf602a](https://github.com/Alfa5nm/Chhapa/commit/abf602a8289120d60ddf65560cb1e8ca731d5090). The SRS and capture records retain their original pre-publication state; see [publication record](docs/sprint-1/PUBLICATION.md) for the later GitHub update. Credentials, development databases, dependencies and runtime logs are excluded.
-
-## AI assistance
-
-ChatGPT Codex assisted with the Laravel starter, catalogue implementation, tests and documentation. Team implementation review, verification and individual contributions are to be recorded by the team.
-
-## Existing Windows workspace
-
-This workspace has a preconfigured, isolated XAMPP MariaDB 10.4 development instance. Local settings and generated credentials are in the ignored `.env`. Its data and server configuration are under the ignored `storage/catalogue-local-db` directory. The server is configured to listen only on 127.0.0.1:3307. If it is stopped, start it from the project root in a separate PowerShell window:
+For the existing Windows workspace, the local XAMPP MariaDB instance uses port 3307 and keeps its configuration in `storage/catalogue-local-db/my.ini`. Start it from the checkout that contains that directory and use its existing `.env`.
 
 ```powershell
 & C:\xampp\mysql\bin\mysqld.exe "--defaults-file=$PWD\storage\catalogue-local-db\my.ini" --console
 ```
 
-After dependency installation, use the existing .env and run php artisan migrate, php artisan db:seed, composer test, and php artisan serve.
+## Tests and coursework
+
+Run `composer test` for the feature suite on in-memory SQLite. Use the seeded MySQL or MariaDB app for browser checks.
+
+- [Sprint 1 SRS and screenshots](docs/srs/Chhapa_CSE470_SRS_Sprint1_EVIDENCED.docx) and [verification record](docs/evidence/sprint-1/TEST_RESULTS.md)
+- [Sprint 2 F21 SRS](docs/srs/Chhapa_CSE470_SRS_Sprint2_F21.docx), [implementation notes](docs/sprint-2/F21.md), and [browser evidence](docs/evidence/sprint-2/f21/README.md)
+- [Sprint 1 GitHub publication record](docs/sprint-1/PUBLICATION.md)
+
+The SRS records AI assistance and member contributions. OpenAI Codex assisted with implementation, testing, and documentation.
