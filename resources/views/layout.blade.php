@@ -21,6 +21,10 @@
                 <a href="{{ route('designs.index') }}">My designs</a>
                 <a href="{{ route('artwork.index') }}">Artwork history</a>
                 <a href="{{ route('palettes.index') }}">Color palettes</a>
+                @can('manage-equipment')
+                    <a href="{{ route('workflows.index') }}">Workflows</a>
+                    <a href="{{ route('machines.index') }}">Machines</a>
+                @endcan
                 @if (auth()->user()->isBusinessAdmin())
                     <a href="{{ route('workspace.index') }}">Business workspace</a>
                 @endif

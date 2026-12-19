@@ -27,6 +27,7 @@ Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function ()
         ->parameters(['workspace' => 'product'])
         ->except('destroy');
 
+    require __DIR__.'/features/equipment.php';
     require __DIR__.'/features/whiteboard.php';
     require __DIR__.'/features/artwork.php';
     require __DIR__.'/features/mockup.php';

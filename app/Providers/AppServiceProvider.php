@@ -18,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('manage-equipment', [\App\Policies\EquipmentPolicy::class, 'manage']);
         Gate::policy(ArtworkVersion::class, ArtworkPolicy::class);
         Gate::policy(FeedbackComment::class, FeedbackCommentPolicy::class);
     }
