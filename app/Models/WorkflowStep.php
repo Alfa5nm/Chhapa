@@ -17,7 +17,7 @@ class WorkflowStep extends Model
 
     public function canStart(array $completedStepIds = []): bool
     {
-        return !in_array($this->id, $completedStepIds, true)
+        return ! in_array($this->id, $completedStepIds, true)
             && $this->workflowTemplate->steps()->where('required', true)
                 ->where('position', '<', $this->position)
                 ->whereNotIn('id', $completedStepIds)->doesntExist();

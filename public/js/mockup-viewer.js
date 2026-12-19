@@ -15,33 +15,71 @@ canvas.height = Math.max(1, Math.round(area.height * pixelRatio));
 let renderModel = () => {};
 let loaded = false;
 
-function placement() {
+const edgeTolerance = 0.000001;
+
+function readPlacement() {
     if (!form) return initial;
-    return Object.fromEntries(Object.keys(initial).map(name => [name, form.elements[name].valueAsNumber]));
+
+    const fields = form.elements;
+    return {
+        x: fields.x.valueAsNumber,
+        y: fields.y.valueAsNumber,
+        scale: fields.scale.valueAsNumber,
+        rotation: fields.rotation.valueAsNumber,
+    };
+}
+
+function fitsPrintArea(x, y, width, height, angle) {
+    // The artwork rotates around its centre. Check the outermost corners.
+    const cosine = Math.abs(Math.cos(angle));
+    const sine = Math.abs(Math.sin(angle));
+    const halfWidth = (cosine * width + sine * height) / 2;
+    const halfHeight = (sine * width + cosine * height) / 2;
+
+    return (
+        x - halfWidth >= -edgeTolerance &&
+        y - halfHeight >= -edgeTolerance &&
+        x + halfWidth <= area.width + edgeTolerance &&
+        y + halfHeight <= area.height + edgeTolerance
+    );
+}
+
+function hasValidPrecision(value) {
+    return Math.abs(value - Number(value.toFixed(6))) < 1e-9;
 }
 
 function update() {
-    const { x, y, scale, rotation } = placement();
-    const angle = rotation * Math.PI / 180;
+    const { x, y, scale, rotation } = readPlacement();
+    const angle = (rotation * Math.PI) / 180;
     const width = artwork.width * scale;
     const height = artwork.height * scale;
-    const halfWidth = (Math.abs(Math.cos(angle)) * width + Math.abs(Math.sin(angle)) * height) / 2;
-    const halfHeight = (Math.abs(Math.sin(angle)) * width + Math.abs(Math.cos(angle)) * height) / 2;
-    const finite = [x, y, scale, rotation].every(Number.isFinite);
-    const precision = [x, y, scale, rotation].every(value => Math.abs(value - Number(value.toFixed(6))) < 1e-9);
-    const valid = finite && precision && x >= 0 && y >= 0 && scale >= 0.01 && scale <= 10
-        && Math.abs(rotation) <= 180 && x - halfWidth >= -1e-6 && y - halfHeight >= -1e-6
-        && x + halfWidth <= area.width + 1e-6 && y + halfHeight <= area.height + 1e-6;
+    const values = [x, y, scale, rotation];
+    const finite = values.every(Number.isFinite);
+    const valid =
+        finite &&
+        values.every(hasValidPrecision) &&
+        x >= 0 &&
+        y >= 0 &&
+        scale >= 0.01 &&
+        scale <= 10 &&
+        Math.abs(rotation) <= 180 &&
+        fitsPrintArea(x, y, width, height, angle);
 
     if (form) {
         form.querySelector('button[type=submit]').disabled = !valid || !loaded;
-        placementStatus.textContent = valid ? 'Artwork fits inside the printable area.'
+        placementStatus.textContent = valid
+            ? 'Artwork fits inside the printable area.'
             : 'Keep the artwork inside the printable area. Use up to six decimal places, scale 0.01 to 10, and rotation −180° to 180°.';
         canvas.dataset.invalid = String(!valid);
     }
 
+    drawArtwork(x, y, width, height, angle, loaded && finite && scale > 0);
+    renderModel();
+}
+
+function drawArtwork(x, y, width, height, angle, canDraw) {
     context.clearRect(0, 0, canvas.width, canvas.height);
-    if (loaded && finite && scale > 0) {
+    if (canDraw) {
         context.save();
         context.scale(canvas.width / area.width, canvas.height / area.height);
         context.translate(x, y);
@@ -49,7 +87,23 @@ function update() {
         context.drawImage(image, -width / 2, -height / 2, width, height);
         context.restore();
     }
-    renderModel();
+}
+
+function enableKeyboardRotation(host, camera, controls, three) {
+    host.tabIndex = 0;
+    host.setAttribute('aria-label', '3D preview. Use arrow keys or drag to rotate.');
+    host.addEventListener('keydown', (event) => {
+        const turns = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        if (!turns[event.key]) return;
+        event.preventDefault();
+        const [horizontal, vertical] = turns[event.key];
+        const offset = camera.position.clone().sub(controls.target);
+        const orbit = new three.Spherical().setFromVector3(offset);
+        orbit.theta += horizontal * 0.15;
+        orbit.phi += vertical * 0.15;
+        camera.position.copy(offset.setFromSpherical(orbit.makeSafe()).add(controls.target));
+        controls.update();
+    });
 }
 
 async function enable3D() {
@@ -79,7 +133,12 @@ async function enable3D() {
     const texture = new three.CanvasTexture(canvas);
     texture.flipY = false;
     texture.colorSpace = three.SRGBColorSpace;
-    surface.material = new three.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: three.DoubleSide });
+    surface.material = new three.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        depthWrite: false,
+        side: three.DoubleSide,
+    });
     surface.renderOrder = 1;
 
     const camera = new three.PerspectiveCamera(32, 1, 0.01, 100);
@@ -88,20 +147,7 @@ async function enable3D() {
     controls.enablePan = false;
     controls.minDistance = 2.6;
     controls.maxDistance = 8;
-    host.tabIndex = 0;
-    host.setAttribute('aria-label', '3D preview. Use arrow keys or drag to rotate.');
-    host.addEventListener('keydown', event => {
-        const turns = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-        if (!turns[event.key]) return;
-        event.preventDefault();
-        const [horizontal, vertical] = turns[event.key];
-        const offset = camera.position.clone().sub(controls.target);
-        const orbit = new three.Spherical().setFromVector3(offset);
-        orbit.theta += horizontal * 0.15;
-        orbit.phi += vertical * 0.15;
-        camera.position.copy(offset.setFromSpherical(orbit.makeSafe()).add(controls.target));
-        controls.update();
-    });
+    enableKeyboardRotation(host, camera, controls, three);
     controls.addEventListener('change', () => renderer.render(scene, camera));
     viewport.append(host);
     viewport.hidden = false;
@@ -138,6 +184,8 @@ try {
     update();
     await enable3D();
 } catch (error) {
-    previewStatus.textContent = loaded ? 'Showing 2D printable area.' : 'The artwork preview could not be loaded.';
+    previewStatus.textContent = loaded
+        ? 'Showing 2D printable area.'
+        : 'The artwork preview could not be loaded.';
     console.warn('Mockup preview:', error);
 }

@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\CatalogueOptions;
 use App\Models\PrintingBusiness;
 use App\Models\Product;
-use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CatalogueController
@@ -19,10 +19,14 @@ class CatalogueController
         $businesses = PrintingBusiness::whereHas('products', fn (Builder $query) => $query->published())
             ->orderBy('name')->get();
 
-        $query = Product::published()->with('business')->orderByDesc('id');
+        $query = Product::published()
+            ->with('business')
+            ->orderByDesc('id');
+
         if (in_array($category, $categories, true)) {
             $query->where('category', $category);
         }
+
         if (is_string($provider) && $businesses->contains('slug', $provider)) {
             $query->whereHas('business', fn (Builder $query) => $query->where('slug', $provider));
         }

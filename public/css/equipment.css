@@ -1,0 +1,33 @@
+/* Workflow editor and equipment */
+.panel + .panel {
+    margin-top: 1rem;
+}
+.cards > .panel {
+    margin-top: 0;
+}
+summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+details[open] > summary {
+    margin-bottom: 1rem;
+}
+[data-workflow] li {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--line);
+}
+[data-workflow] li label:first-of-type {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+[data-workflow] input[type='checkbox'] {
+    height: 1.2rem;
+    accent-color: var(--accent);
+}
+[data-workflow] button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+[data-workflow] > .button {
+    margin-left: 1rem;
+}

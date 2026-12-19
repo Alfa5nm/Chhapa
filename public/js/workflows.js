@@ -1,17 +1,17 @@
-document.querySelectorAll('[data-workflow]').forEach(form => {
+document.querySelectorAll('[data-workflow]').forEach((form) => {
     const product = form.elements.product_id;
     const method = form.elements.printing_method;
     const list = form.querySelector('ol');
 
     function refreshMethods() {
         const options = JSON.parse(product.selectedOptions[0]?.dataset.methods || '[]');
-        method.replaceChildren(...options.map(value => new Option(value, value)));
+        method.replaceChildren(...options.map((value) => new Option(value, value)));
         if (options.includes(method.dataset.current)) method.value = method.dataset.current;
     }
 
     function numberSteps() {
         Array.from(list.children).forEach((row, index) => {
-            row.querySelectorAll('[data-field]').forEach(input => {
+            row.querySelectorAll('[data-field]').forEach((input) => {
                 input.name = 'steps[' + index + '][' + input.dataset.field + ']';
             });
             row.querySelector('[data-move="up"]').disabled = !row.previousElementSibling;
@@ -26,13 +26,20 @@ document.querySelectorAll('[data-workflow]').forEach(form => {
         numberSteps();
         list.lastElementChild.querySelector('input').focus();
     });
-    list.addEventListener('click', event => {
+    list.addEventListener('click', (event) => {
         const row = event.target.closest('li');
         switch (event.target.dataset.move) {
-            case 'up': row.previousElementSibling.before(row); break;
-            case 'down': row.nextElementSibling.after(row); break;
-            case 'remove': row.remove(); break;
-            default: return;
+            case 'up':
+                row.previousElementSibling.before(row);
+                break;
+            case 'down':
+                row.nextElementSibling.after(row);
+                break;
+            case 'remove':
+                row.remove();
+                break;
+            default:
+                return;
         }
         numberSteps();
     });

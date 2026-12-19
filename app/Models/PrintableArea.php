@@ -32,9 +32,12 @@ class PrintableArea extends Model
     public function containsPlacement(float $x, float $y, float $width, float $height, float $rotation): bool
     {
         $angle = deg2rad($rotation);
-        // For a centered rectangle, the extreme corners define these bounds.
-        $halfWidth = (abs(cos($angle)) * $width + abs(sin($angle)) * $height) / 2;
-        $halfHeight = (abs(sin($angle)) * $width + abs(cos($angle)) * $height) / 2;
+        $cosine = abs(cos($angle));
+        $sine = abs(sin($angle));
+
+        // The artwork rotates around its centre. Check the outermost corners.
+        $halfWidth = ($cosine * $width + $sine * $height) / 2;
+        $halfHeight = ($sine * $width + $cosine * $height) / 2;
 
         return $width > 0 && $height > 0
             && $this->contains($x - $halfWidth, $y - $halfHeight)

@@ -12,6 +12,7 @@ class WorkflowController
     public function index(Request $request)
     {
         $business = $request->user()->managedBusiness;
+
         return view('equipment.workflows', [
             'products' => $business->products()->with('variants')->get(),
             'workflows' => WorkflowTemplate::where('printing_business_id', $business->id)

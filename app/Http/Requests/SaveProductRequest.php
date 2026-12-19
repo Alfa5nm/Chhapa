@@ -68,13 +68,13 @@ class SaveProductRequest extends FormRequest
             foreach ($this->input('variants') as $index => $variant) {
                 $variantId = isset($variant['id']) && $variant['id'] !== '' ? (int) $variant['id'] : null;
                 if ($variantId !== null) {
-                    if (!in_array($variantId, $ownedVariantIds, true) || isset($seenIds[$variantId])) {
+                    if (! in_array($variantId, $ownedVariantIds, true) || isset($seenIds[$variantId])) {
                         $validator->errors()->add("variants.$index.id", 'Invalid variant reference for this offering.');
                     }
                     $seenIds[$variantId] = true;
                 }
 
-                if (!CatalogueOptions::supports($this->input('category'), $variant)) {
+                if (! CatalogueOptions::supports($this->input('category'), $variant)) {
                     $validator->errors()->add("variants.$index.method", 'Choose a supported size, material, finish and print method combination.');
                 }
 
@@ -88,7 +88,7 @@ class SaveProductRequest extends FormRequest
             if ($product) {
                 $lockedIds = $product->variants()->whereHas('orderItems')->pluck('id')->all();
                 foreach ($lockedIds as $lockedId) {
-                    if (!isset($seenIds[$lockedId])) {
+                    if (! isset($seenIds[$lockedId])) {
                         $validator->errors()->add('variants', 'Variants referenced by existing orders cannot be removed.');
                         break;
                     }

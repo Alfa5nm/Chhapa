@@ -14,7 +14,9 @@ class WorkflowAndMachineTest extends TestCase
     use RefreshDatabase;
 
     private PrintingBusiness $ink;
+
     private Machine $machine;
+
     private array $payload;
 
     protected function setUp(): void
@@ -77,7 +79,7 @@ class WorkflowAndMachineTest extends TestCase
         foreach ([[9, 10, true], [11, 12, true], [9, 12, false], [10, 11, false]] as [$a, $b, $free]) {
             $start = $down->starts_at->copy()->setHour($a);
             $end = $down->starts_at->copy()->setHour($b);
-            $this->assertSame(!$free, $down->overlaps($start, $end));
+            $this->assertSame(! $free, $down->overlaps($start, $end));
             $this->assertSame($free, $this->machine->availableAt($start, $end));
         }
         $this->assertFalse($this->machine->availableAt(

@@ -13,6 +13,6 @@ class EquipmentPolicy
     {
         return $user->managed_business_id !== null
             && $user->hasRole(User::ROLE_PRODUCTION_STAFF, User::ROLE_BUSINESS_ADMIN)
-            && (!$item || $user->belongsToBusiness($item->printing_business_id));
+            && (! $item || $user->belongsToBusiness($item->printing_business_id));
     }
 }

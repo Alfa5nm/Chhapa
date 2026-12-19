@@ -10,7 +10,12 @@ class PrintingCapability extends Model
 
     public static function methods(): array
     {
-        return array_keys(array_merge(...array_values(array_column(CatalogueOptions::CATEGORIES, 'methods'))));
+        $methods = [];
+        foreach (CatalogueOptions::CATEGORIES as $category) {
+            $methods += $category['methods'];
+        }
+
+        return array_keys($methods);
     }
 
     public function supports(string $method, ?float $width = null, ?float $height = null): bool

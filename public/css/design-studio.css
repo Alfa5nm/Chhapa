@@ -1,0 +1,156 @@
+/* Whiteboard and palettes */
+.wb-actions,
+.wb-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+.wb-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    gap: 1rem;
+    align-items: start;
+}
+.wb-canvas-wrap {
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    background: #eeedff;
+    border-radius: 0.45rem;
+    overflow: auto;
+}
+#wb-canvas {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #aaa9bf;
+    box-shadow: 0 4px 16px rgba(39, 36, 31, 0.08);
+    cursor: grab;
+    touch-action: none;
+}
+#wb-canvas:active {
+    cursor: grabbing;
+}
+.wb-frame-box {
+    padding: 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 0.35rem;
+    background: var(--paper);
+}
+.wb-color-row {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr;
+    gap: 0.6rem;
+    align-items: end;
+}
+.wb-color-row input[type='color'] {
+    height: 2.55rem;
+    padding: 0.2rem;
+}
+.wb-layers {
+    list-style: none;
+    padding: 0;
+    margin: 0.4rem 0 0;
+    display: grid;
+    gap: 0.35rem;
+}
+.wb-layer-btn {
+    width: 100%;
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 0.35rem;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+.wb-layer-btn.active {
+    border-color: var(--accent);
+    background: #f1edff;
+    font-weight: 700;
+}
+@media (max-width: 56rem) {
+    .wb-layout {
+        grid-template-columns: 1fr;
+    }
+}
+.wb-side-section {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+}
+.wb-side-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.wb-palette-card {
+    border: 1px solid var(--line);
+    border-radius: 0.35rem;
+    padding: 0.55rem;
+    background: var(--paper);
+    display: grid;
+    gap: 0.4rem;
+}
+.wb-swatch-strip,
+.palette-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+.wb-swatch-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.3rem;
+    border: 1px solid rgba(39, 36, 31, 0.35);
+    cursor: pointer;
+    padding: 0;
+}
+.wb-asset-upload {
+    display: grid;
+    gap: 0.45rem;
+}
+.artwork-thumb {
+    display: block;
+    max-width: 5.5rem;
+    max-height: 4rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--line);
+    object-fit: contain;
+    background: var(--paper);
+    margin-bottom: 0.35rem;
+}
+.asset-card-head {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+.palette-input-row {
+    display: grid;
+    grid-template-columns: 3.5rem 1fr auto;
+    gap: 0.5rem;
+    align-items: center;
+}
+.palette-input-row input[type='color'] {
+    height: 2.4rem;
+    padding: 0.15rem;
+}
+.palette-swatch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 0.35rem;
+    padding: 0.25rem 0.45rem;
+    background: var(--paper);
+    font-size: 0.85rem;
+}
+.palette-swatch-box {
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 0.2rem;
+    border: 1px solid rgba(39, 36, 31, 0.3);
+}

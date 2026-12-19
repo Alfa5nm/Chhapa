@@ -30,18 +30,21 @@ class MachineController
     public function status(MachineRequest $request, Machine $machine)
     {
         $machine->update($request->validated());
+
         return back()->with('success', 'Machine status updated.');
     }
 
     public function capability(MachineRequest $request, Machine $machine)
     {
         $machine->capabilities()->updateOrCreate(['method' => $request->validated('method')], $request->validated());
+
         return back()->with('success', 'Print limits saved.');
     }
 
     public function maintenance(MachineRequest $request, Machine $machine)
     {
         $machine->downtimes()->create($request->validated());
+
         return back()->with('success', 'Maintenance scheduled.');
     }
 }

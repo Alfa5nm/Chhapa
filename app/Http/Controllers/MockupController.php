@@ -22,8 +22,12 @@ class MockupController
         $area = $template?->printableArea;
         $pixels = $version->mockupImageSize();
         $fitted = $area && $pixels ? $area->fittedArtworkSize(...$pixels) : null;
-        $configuration = $area ? $version->mockupConfigurations()
-            ->where('printable_area_id', $area->id)->first() : null;
+        $configuration = null;
+        if ($area) {
+            $configuration = $version->mockupConfigurations()
+                ->where('printable_area_id', $area->id)
+                ->first();
+        }
 
         $placementReviewed = $version->checks()->exists();
 
@@ -33,9 +37,9 @@ class MockupController
             'area' => $area,
             'fitted' => $fitted,
             'hasImage' => $pixels !== null,
-            'modelUrl' => $area && $pixels && $template->supportsPreview()
+            'modelUrl' => $fitted && $template->supportsPreview()
                 ? asset($template->model_path) : null,
-            'canEdit' => $fitted && !$placementReviewed && Gate::allows('configureMockup', $version),
+            'canEdit' => $fitted && ! $placementReviewed && Gate::allows('configureMockup', $version),
             'placementReviewed' => $placementReviewed,
             'placement' => [
                 'x' => $configuration?->x ?? round(($area?->width ?? 0) / 2, 6),
@@ -59,7 +63,7 @@ class MockupController
             throw ValidationException::withMessages(['artwork' => 'Use a readable PNG or JPEG to position artwork.']);
         }
 
-        if (!(new MockupConfiguration($data))->fitsArtwork($area, $pixels)) {
+        if (! (new MockupConfiguration($data))->fitsArtwork($area, $pixels)) {
             throw ValidationException::withMessages(['placement' => 'Keep the entire artwork inside the printable area.']);
         }
 

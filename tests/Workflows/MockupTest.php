@@ -19,8 +19,11 @@ class MockupTest extends TestCase
     use RefreshDatabase;
 
     private User $customer;
+
     private PrintingBusiness $printer;
+
     private ArtworkVersion $version;
+
     private PrintableArea $area;
 
     protected function setUp(): void

@@ -60,8 +60,17 @@ class WorkspaceController
 
     private function form(Product $product): View
     {
+        $product->load('variants');
+        $rows = old('variants', $product->variants->toArray());
+        if (! is_array($rows) || $rows === []) {
+            $rows = [[]];
+        }
+
         return view('workspace.form', [
-            'product' => $product->load('variants'),
+            'product' => $product,
+            'rows' => array_values(array_slice($rows, 0, 25)),
+            'selectedCategory' => old('category', $product->category),
+            'displayValue' => fn ($value) => is_scalar($value) ? $value : '',
             'categories' => CatalogueOptions::CATEGORIES,
             'statuses' => Product::STATUSES,
         ]);

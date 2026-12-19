@@ -5,7 +5,7 @@ if (form) {
     const category = form.elements.category;
     const container = document.querySelector('#variants');
     const template = document.querySelector('#variant-template');
-    const add = document.querySelector('#add-variant');
+    const addVariantButton = document.querySelector('#add-variant');
 
     function setOptions(select, options) {
         const previous = select.value;
@@ -31,14 +31,14 @@ if (form) {
             row.querySelector('legend').textContent = 'Variant ' + (index + 1);
             row.querySelector('.remove-variant').hidden = rows.length === 1;
             for (const field of row.querySelectorAll('[data-key]')) {
-                field.name = 'variants[' + index + '][' + field.dataset.key + ']';
+                field.name = `variants[${index}][${field.dataset.key}]`;
             }
             refreshOptions(row);
         });
-        add.disabled = rows.length >= 25;
+        addVariantButton.disabled = rows.length >= 25;
     }
 
-    add.addEventListener('click', () => {
+    addVariantButton.addEventListener('click', () => {
         container.append(template.content.cloneNode(true));
         updateRows();
         container.lastElementChild.querySelector('select').focus();
@@ -48,7 +48,7 @@ if (form) {
         if (event.target.matches('.remove-variant')) {
             event.target.closest('.variant').remove();
             updateRows();
-            add.focus();
+            addVariantButton.focus();
         }
     });
 

@@ -13,6 +13,7 @@ class CatalogueTest extends TestCase
     use RefreshDatabase;
 
     private PrintingBusiness $business;
+
     private User $admin;
 
     protected function setUp(): void

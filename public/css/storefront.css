@@ -1,0 +1,136 @@
+/* Storefront and sign-in */
+.shop-hero,
+.sign-in {
+    display: grid;
+    grid-template-columns: 46% 54%;
+    overflow: hidden;
+    border-radius: 1.5rem;
+}
+.shop-hero {
+    margin-bottom: 2.5rem;
+    background: #eee7ff;
+}
+.shop-hero > div,
+.sign-in > div {
+    align-self: center;
+    padding: clamp(1.5rem, 4vw, 3.6rem);
+}
+.shop-hero img,
+.sign-in img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    min-width: 0;
+}
+.shop-hero h1 {
+    font-size: clamp(2.4rem, 5vw, 4.5rem);
+    line-height: 1;
+    letter-spacing: -0.065em;
+    font-weight: 800;
+}
+.shop-hero em {
+    font-style: normal;
+    color: var(--accent);
+}
+.shop-hero p {
+    margin-bottom: 1.3rem;
+    max-width: 36ch;
+}
+.shop-hero .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.78rem;
+}
+#catalogue {
+    font-size: 2.1rem;
+    scroll-margin-top: 1rem;
+}
+.filters {
+    padding: 1rem;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+}
+.filters label {
+    flex: 1 1 13rem;
+    min-width: 0;
+}
+.filters a {
+    align-self: center;
+}
+.category-band {
+    display: block;
+    position: relative;
+}
+.category-band img {
+    display: block;
+    width: 100%;
+}
+.category-band span {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.8rem;
+    padding: 0.3rem 0.75rem;
+    background: white;
+    color: var(--ink);
+    border-radius: 2rem;
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+.product-card {
+    display: flex;
+    flex-direction: column;
+}
+.card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.card-body h2 {
+    font-size: 1.4rem;
+}
+.card-link {
+    margin-top: auto;
+    padding-top: 0.6rem;
+    text-decoration: none;
+}
+.product-card:hover {
+    box-shadow: 0 10px 26px #22175612;
+}
+.cards:has(.product-card) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+.product-heading img {
+    width: min(100%, 19rem);
+    border-radius: 1rem;
+}
+.product-heading > div {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+.sign-in {
+    max-width: 58rem;
+    padding: 0;
+    margin: 4vh auto;
+}
+.sign-in h1 {
+    margin-bottom: 1.5rem;
+}
+.sign-in button {
+    width: 100%;
+}
+
+/* Small screens */
+@media (max-width: 48rem) {
+    .shop-hero,
+    .sign-in {
+        grid-template-columns: 100%;
+    }
+    .shop-hero img {
+        height: auto;
+    }
+    .sign-in img {
+        height: 11rem;
+        object-position: 50% 65%;
+    }
+}
