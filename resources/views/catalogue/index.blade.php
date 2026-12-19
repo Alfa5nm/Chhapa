@@ -38,19 +38,19 @@
             <a href="{{ route('catalogue.index') }}">Clear filters</a>
         @endif
     </form>
-    <div class="cards">
+    <div class="cards catalogue-grid">
         @forelse ($products as $product)
+            @php($detailsUrl = route('catalogue.show', $product->id))
             <article class="product-card">
-                <a class="category-band" href="{{ route('catalogue.show', $product->id) }}">
+                <a class="category-band" href="{{ $detailsUrl }}">
                     <img src="{{ asset('images/' . strtolower($product->category) . '.svg') }}" alt="">
                     <span>{{ $product->category }}</span>
                 </a>
                 <div class="card-body">
                     <p class="muted">{{ $product->business->name }}</p>
-                    <h2><a href="{{ route('catalogue.show', $product->id) }}">{{ $product->name }}</a></h2>
+                    <h2><a href="{{ $detailsUrl }}">{{ $product->name }}</a></h2>
                     <p>{{ Illuminate\Support\Str::limit($product->description, 135) }}</p>
-                    <a class="card-link" href="{{ route('catalogue.show', $product->id) }}">View options
-                        →</a>
+                    <a class="card-link" href="{{ $detailsUrl }}">View options →</a>
                 </div>
             </article>
         @empty

@@ -12,7 +12,7 @@ document.querySelectorAll('[data-workflow]').forEach((form) => {
     function numberSteps() {
         Array.from(list.children).forEach((row, index) => {
             row.querySelectorAll('[data-field]').forEach((input) => {
-                input.name = 'steps[' + index + '][' + input.dataset.field + ']';
+                input.name = `steps[${index}][${input.dataset.field}]`;
             });
             row.querySelector('[data-move="up"]').disabled = !row.previousElementSibling;
             row.querySelector('[data-move="down"]').disabled = !row.nextElementSibling;

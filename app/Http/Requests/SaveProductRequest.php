@@ -27,8 +27,10 @@ class SaveProductRequest extends FormRequest
 
     public function rules(): array
     {
+        $product = $this->route('product');
+        $variantIds = $product?->variants()->pluck('id')->all() ?? [];
         $sku = Rule::unique('products')->where('printing_business_id', $this->user()->managed_business_id);
-        if ($product = $this->route('product')) {
+        if ($product) {
             $sku->ignore($product);
         }
 
@@ -42,7 +44,7 @@ class SaveProductRequest extends FormRequest
             'status' => ['required', Rule::in(Product::STATUSES)],
             'variants' => ['required', 'array', 'list', 'min:1', 'max:25'],
             'variants.*' => ['required', 'array:id,size,material,finish,method,min_quantity,max_quantity,printable_area,unit_price'],
-            'variants.*.id' => ['nullable', 'integer', 'min:1'],
+            'variants.*.id' => ['nullable', 'integer', 'distinct', Rule::in($variantIds)],
             'variants.*.size' => ['required', 'string', 'max:30'],
             'variants.*.material' => ['required', 'string', 'max:35'],
             'variants.*.finish' => ['required', 'string', 'max:30'],
@@ -62,18 +64,9 @@ class SaveProductRequest extends FormRequest
             }
 
             $product = $this->route('product');
-            $ownedVariantIds = $product ? $product->variants()->pluck('id')->all() : [];
+            $variants = $this->input('variants');
             $seen = [];
-            $seenIds = [];
-            foreach ($this->input('variants') as $index => $variant) {
-                $variantId = isset($variant['id']) && $variant['id'] !== '' ? (int) $variant['id'] : null;
-                if ($variantId !== null) {
-                    if (! in_array($variantId, $ownedVariantIds, true) || isset($seenIds[$variantId])) {
-                        $validator->errors()->add("variants.$index.id", 'Invalid variant reference for this offering.');
-                    }
-                    $seenIds[$variantId] = true;
-                }
-
+            foreach ($variants as $index => $variant) {
                 if (! CatalogueOptions::supports($this->input('category'), $variant)) {
                     $validator->errors()->add("variants.$index.method", 'Choose a supported size, material, finish and print method combination.');
                 }
@@ -85,14 +78,9 @@ class SaveProductRequest extends FormRequest
                 $seen[$key] = true;
             }
 
-            if ($product) {
-                $lockedIds = $product->variants()->whereHas('orderItems')->pluck('id')->all();
-                foreach ($lockedIds as $lockedId) {
-                    if (! isset($seenIds[$lockedId])) {
-                        $validator->errors()->add('variants', 'Variants referenced by existing orders cannot be removed.');
-                        break;
-                    }
-                }
+            $submittedIds = array_filter(array_column($variants, 'id'));
+            if ($product && $product->variants()->whereHas('orderItems')->whereNotIn('id', $submittedIds)->exists()) {
+                $validator->errors()->add('variants', 'Variants referenced by existing orders cannot be removed.');
             }
         }];
     }
@@ -100,6 +88,8 @@ class SaveProductRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'variants.*.id.in' => 'Invalid variant reference for this offering.',
+            'variants.*.id.distinct' => 'This variant appears more than once.',
             'sku.unique' => 'This SKU is already in use by your business.',
             'variants.*.min_quantity.min' => 'Minimum quantity must be at least 1.',
             'variants.*.max_quantity.gte' => 'Maximum quantity must be at least the minimum quantity.',

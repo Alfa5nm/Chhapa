@@ -22,13 +22,7 @@ class MockupController
         $area = $template?->printableArea;
         $pixels = $version->mockupImageSize();
         $fitted = $area && $pixels ? $area->fittedArtworkSize(...$pixels) : null;
-        $configuration = null;
-        if ($area) {
-            $configuration = $version->mockupConfigurations()
-                ->where('printable_area_id', $area->id)
-                ->first();
-        }
-
+        $configuration = $area ? $version->placementFor($area) : null;
         $placementReviewed = $version->checks()->exists();
 
         return view('mockup.show', [
@@ -41,12 +35,12 @@ class MockupController
                 ? asset($template->model_path) : null,
             'canEdit' => $fitted && ! $placementReviewed && Gate::allows('configureMockup', $version),
             'placementReviewed' => $placementReviewed,
-            'placement' => [
-                'x' => $configuration?->x ?? round(($area?->width ?? 0) / 2, 6),
-                'y' => $configuration?->y ?? round(($area?->height ?? 0) / 2, 6),
+            'placement' => $area ? [
+                'x' => $configuration?->x ?? round($area->width / 2, 6),
+                'y' => $configuration?->y ?? round($area->height / 2, 6),
                 'scale' => $configuration?->scale ?? 0.75,
                 'rotation' => $configuration?->rotation ?? 0,
-            ],
+            ] : null,
         ]);
     }
 

@@ -48,6 +48,40 @@ class CatalogueTest extends TestCase
         $this->get(route('workspace.show', $product))->assertOk()->assertSee('15 oz');
     }
 
+    public function test_mixed_variant_edits_keep_explicit_ids_and_remove_omitted_rows(): void
+    {
+        $product = $this->makeProduct();
+        $original = $product->variants()->sole();
+        $row = $this->payload()['variants'][0];
+        $matte = ['finish' => 'Matte'] + $row;
+        $identified = ['id' => $original->id, 'size' => '15 oz'] + $row;
+
+        $this->actingAs($this->admin)->put(route('workspace.update', $product),
+            $this->payload(['variants' => [$matte, $identified]]))->assertSessionHasNoErrors();
+
+        $this->assertSame('15 oz', $original->fresh()->size);
+        $this->assertSame(2, $product->variants()->count());
+
+        $this->put(route('workspace.update', $product),
+            $this->payload(['variants' => [$identified]]))->assertSessionHasNoErrors();
+        $this->assertTrue($original->is($product->variants()->sole()));
+    }
+
+    public function test_variant_ids_must_belong_to_the_product_and_appear_once(): void
+    {
+        $product = $this->makeProduct();
+        $other = $this->makeProduct(['sku' => 'MUG-02']);
+        $row = $this->payload()['variants'][0];
+        $own = ['id' => $product->variants()->sole()->id] + $row;
+        $foreign = ['id' => $other->variants()->sole()->id] + $row;
+
+        $this->actingAs($this->admin);
+        foreach ([[$foreign], [$own, ['finish' => 'Matte'] + $own]] as $variants) {
+            $this->put(route('workspace.update', $product), $this->payload(['variants' => $variants]))
+                ->assertSessionHasErrors('variants.0.id');
+        }
+    }
+
     public function test_t03_draft_is_hidden_from_public_routes(): void
     {
         $product = $this->makeProduct();

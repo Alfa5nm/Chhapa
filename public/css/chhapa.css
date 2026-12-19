@@ -141,13 +141,7 @@ p {
 .pagination {
     margin-top: 1rem;
 }
-.filters {
-    display: flex;
-    gap: 0.9rem;
-    flex-wrap: wrap;
-    align-items: end;
-    margin-bottom: 1.5rem;
-}
+.filters,
 .product-card,
 .panel,
 .table-wrap {
@@ -155,9 +149,6 @@ p {
     border: 1px solid var(--line);
     background: var(--white);
     min-width: 0;
-}
-.product-card {
-    overflow: hidden;
 }
 .panel,
 .card-body {
@@ -183,9 +174,6 @@ p {
 }
 .specs dd {
     margin: 0;
-}
-.narrow {
-    max-width: 28rem;
 }
 label {
     display: grid;

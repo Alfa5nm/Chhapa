@@ -61,8 +61,8 @@
             </section>
         </div>
         <script type="importmap">
-        { "imports": { "three": @json(asset('vendor/three/build/three.module.min.js')) } }
-    </script>
+            { "imports": { "three": @json(asset('vendor/three/build/three.module.min.js')) } }
+        </script>
         <script type="module" src="{{ asset('js/mockup-viewer.js') }}"></script>
     @elseif ($hasImage)
         <section class="panel stack">

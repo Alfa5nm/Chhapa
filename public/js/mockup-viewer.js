@@ -12,7 +12,7 @@ const viewport = page.querySelector('[data-viewer]');
 const pixelRatio = 960 / Math.max(area.width, area.height);
 canvas.width = Math.max(1, Math.round(area.width * pixelRatio));
 canvas.height = Math.max(1, Math.round(area.height * pixelRatio));
-let renderModel = () => {};
+let renderModel;
 let loaded = false;
 
 const edgeTolerance = 0.000001;
@@ -74,7 +74,7 @@ function update() {
     }
 
     drawArtwork(x, y, width, height, angle, loaded && finite && scale > 0);
-    renderModel();
+    renderModel?.();
 }
 
 function drawArtwork(x, y, width, height, angle, canDraw) {
@@ -148,7 +148,8 @@ async function enable3D() {
     controls.minDistance = 2.6;
     controls.maxDistance = 8;
     enableKeyboardRotation(host, camera, controls, three);
-    controls.addEventListener('change', () => renderer.render(scene, camera));
+    const render = () => renderer.render(scene, camera);
+    controls.addEventListener('change', render);
     viewport.append(host);
     viewport.hidden = false;
     const resize = new ResizeObserver(() => {
@@ -158,21 +159,20 @@ async function enable3D() {
         renderer.setSize(clientWidth, clientHeight, false);
         camera.aspect = clientWidth / clientHeight;
         camera.updateProjectionMatrix();
-        renderer.render(scene, camera);
+        render();
     });
     resize.observe(viewport);
     host.addEventListener('webglcontextlost', () => {
         resize.disconnect();
         viewport.hidden = true;
-        renderModel = () => {};
+        renderModel = null;
         previewStatus.textContent = 'Showing 2D printable area.';
     });
     renderModel = () => {
         texture.needsUpdate = true;
-        renderer.render(scene, camera);
+        render();
     };
     previewStatus.textContent = 'Drag or use arrow keys to rotate the 3D preview.';
-    update();
 }
 
 form?.addEventListener('input', update);

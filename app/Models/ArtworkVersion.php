@@ -178,6 +178,13 @@ class ArtworkVersion extends Model
         return $this->hasMany(MockupConfiguration::class);
     }
 
+    public function placementFor(PrintableArea $area): ?MockupConfiguration
+    {
+        $this->loadMissing('mockupConfigurations');
+
+        return $this->mockupConfigurations->firstWhere('printable_area_id', $area->id);
+    }
+
     public function savedMockupPlacementFits(): ?bool
     {
         $area = $this->mockupVariant()?->productTemplate?->printableArea;
@@ -185,8 +192,7 @@ class ArtworkVersion extends Model
             return null;
         }
 
-        $this->loadMissing('mockupConfigurations');
-        $placement = $this->mockupConfigurations->firstWhere('printable_area_id', $area->id);
+        $placement = $this->placementFor($area);
         if ($placement === null) {
             return null;
         }

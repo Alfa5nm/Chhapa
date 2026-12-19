@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveProductRequest;
 use App\Models\CatalogueOptions;
-use App\Models\PrintingBusiness;
 use App\Models\Product;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +35,7 @@ class WorkspaceController
 
     public function store(SaveProductRequest $request): RedirectResponse
     {
-        return $this->save($request, $request->user()->managedBusiness);
+        return $this->save($request);
     }
 
     public function show(Product $product): View
@@ -55,7 +54,7 @@ class WorkspaceController
 
     public function update(SaveProductRequest $request, Product $product): RedirectResponse
     {
-        return $this->save($request, $request->user()->managedBusiness, $product);
+        return $this->save($request, $product);
     }
 
     private function form(Product $product): View
@@ -76,24 +75,18 @@ class WorkspaceController
         ]);
     }
 
-    private function save(SaveProductRequest $request, PrintingBusiness $business, ?Product $product = null): RedirectResponse
+    private function save(SaveProductRequest $request, ?Product $product = null): RedirectResponse
     {
-        $fields = $request->safe()->except('variants');
-        $variants = $request->validated('variants');
+        $business = $request->user()->managedBusiness;
 
         try {
-            $product = DB::transaction(function () use ($business, $product, $fields, $variants) {
-                if ($product === null) {
-                    $product = $business->products()->create($fields);
-                    $product->variants()->createMany(array_map(
-                        fn (array $variant): array => collect($variant)->except('id')->all(),
-                        $variants
-                    ));
-                } else {
-                    $product = $business->products()->lockForUpdate()->findOrFail($product->id);
-                    $product->update($fields);
-                    $this->syncVariants($product, $variants);
-                }
+            $product = DB::transaction(function () use ($business, $product, $request) {
+                $product = $product
+                    ? $business->products()->lockForUpdate()->findOrFail($product->id)
+                    : $business->products()->make();
+
+                $product->fill($request->safe()->except('variants'))->save();
+                $product->syncVariants($request->validated('variants'));
 
                 return $product;
             }, 3);
@@ -102,41 +95,5 @@ class WorkspaceController
         }
 
         return to_route('workspace.show', $product)->with('success', 'Offering saved.');
-    }
-
-    /**
-     * Update existing variant rows in place so downstream references keep stable IDs.
-     */
-    private function syncVariants(Product $product, array $variants): void
-    {
-        $existing = $product->variants()->lockForUpdate()->get()->keyBy('id');
-        $matchedIds = [];
-
-        foreach ($variants as $index => $variantData) {
-            $id = isset($variantData['id']) ? (int) $variantData['id'] : null;
-            if ($id !== null && $existing->has($id)) {
-                $existing->get($id)->update(collect($variantData)->except('id')->all());
-                $matchedIds[$id] = true;
-                $variants[$index] = null;
-            }
-        }
-
-        $remainingExisting = $existing->reject(fn ($row, $id) => isset($matchedIds[$id]))->values();
-        $remainingSubmitted = array_values(array_filter($variants));
-
-        foreach ($remainingSubmitted as $index => $variantData) {
-            $payload = collect($variantData)->except('id')->all();
-            if ($existingRow = $remainingExisting->get($index)) {
-                $existingRow->update($payload);
-                $matchedIds[$existingRow->id] = true;
-            } else {
-                $product->variants()->create($payload);
-            }
-        }
-
-        $toDelete = $existing->keys()->reject(fn ($id) => isset($matchedIds[$id]))->all();
-        if ($toDelete !== []) {
-            $product->variants()->whereIn('id', $toDelete)->delete();
-        }
     }
 }
