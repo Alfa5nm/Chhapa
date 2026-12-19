@@ -1,7 +1,9 @@
 @extends('layout')
 @section('title', 'Sign in')
 @section('content')
-<section class="panel narrow">
+<section class="panel sign-in">
+    <img src="{{ asset('images/print-studio.webp') }}" alt="">
+    <div>
     <h1>Sign in</h1>
     <form class="stack" method="post" action="{{ route('login') }}">
         @csrf
@@ -11,5 +13,6 @@
         @error('password') <p class="error" role="alert">{{ $message }}</p> @enderror
         <button class="button">Sign in</button>
     </form>
+    </div>
 </section>
 @endsection

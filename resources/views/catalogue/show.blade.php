@@ -2,7 +2,8 @@
 @section('title', $product->name)
 @section('content')
 <a class="back" href="{{ route($internal ? 'workspace.index' : 'catalogue.index') }}">← {{ $internal ? 'Business workspace' : 'Catalogue' }}</a>
-<header class="page-heading">
+<header class="page-heading product-heading">
+    <img src="{{ asset('images/'.strtolower($product->category).'.svg') }}" alt="">
     <div>
         <p class="eyebrow">{{ $product->business->name }} / {{ $product->category }}</p>
         <h1>{{ $product->name }}</h1>

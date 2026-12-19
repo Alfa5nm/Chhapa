@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
+<defs>
+    <linearGradient id="glaze"><stop stop-color="#e2d8eb"/><stop offset=".45" stop-color="white"/><stop offset="1" stop-color="#f5f1fa"/></linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="4" dy="7" stdDeviation="6" flood-color="#231443" flood-opacity=".2"/></filter>
+</defs>
+<rect width="400" height="240" fill="#ffeadc"/>
+<g filter="url(#shadow)" transform="rotate(-6 200 120)">
+<path d="M167 29Q200 48 233 29L282 46 322 104 277 131 264 110V211Q200 221 136 211V110L123 131 78 104 118 46Z" fill="#ffde74"/>
+<path d="M167 29Q200 48 233 29Q200 94 167 29" fill="#da952c"/>
+<path d="M137 110L147 78 136 177M264 110L253 78 264 177" fill="#efbb45"/>
+<g transform="translate(200 127)"><ellipse transform="rotate(0)" cy="-28" rx="12" ry="24" fill="#7023be"/>
+<ellipse transform="rotate(51)" cy="-28" rx="12" ry="24" fill="#7023be"/>
+<ellipse transform="rotate(103)" cy="-28" rx="12" ry="24" fill="#7023be"/>
+<ellipse transform="rotate(154)" cy="-28" rx="12" ry="24" fill="#7023be"/>
+<ellipse transform="rotate(206)" cy="-28" rx="12" ry="24" fill="#7023be"/>
+<ellipse transform="rotate(257)" cy="-28" rx="12" ry="24" fill="#7023be"/>
+<ellipse transform="rotate(309)" cy="-28" rx="12" ry="24" fill="#7023be"/><circle r="13" fill="#ff6427"/></g>
+</g>
+</svg>

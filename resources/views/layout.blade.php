@@ -14,7 +14,7 @@
 <body>
 <header class="masthead">
     <nav class="shell nav" aria-label="Main navigation">
-        <a class="brand" href="{{ route('catalogue.index') }}">Chhapa<span>.</span></a>
+        <a class="brand" href="{{ route('catalogue.index') }}"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ff693e" d="M0 10 18 0l18 10-18 10z"/><path fill="#6234e8" d="m0 15 18 10 18-10v11L18 36 0 26z"/></svg>Chhapa<span>.</span></a>
         <div class="nav-links">
             <a href="{{ route('catalogue.index') }}">Browse catalogue</a>
             @auth
@@ -33,7 +33,7 @@
                     <button class="text-button">Sign out</button>
                 </form>
             @else
-                <a href="{{ route('login') }}">Sign in</a>
+                <a class="button" href="{{ route('login') }}">Sign in</a>
             @endauth
         </div>
     </nav>
@@ -44,5 +44,9 @@
     @endif
     @yield('content')
 </main>
+<footer class="site-footer"><div class="shell nav">
+    <strong>Chhapa.</strong>
+    <a href="{{ route('catalogue.index') }}">Print catalogue ↑</a>
+</div></footer>
 </body>
 </html>
