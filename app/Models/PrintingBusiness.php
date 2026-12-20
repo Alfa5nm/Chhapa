@@ -28,4 +28,14 @@ class PrintingBusiness extends Model
     {
         return $this->hasMany(Material::class)->orderBy('name');
     }
+
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(Supplier::class)->orderBy('name');
+    }
+
+    public function purchaseOrders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrder::class)->orderByDesc('id');
+    }
 }

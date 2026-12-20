@@ -4,8 +4,12 @@ namespace App\Providers;
 
 use App\Models\ArtworkVersion;
 use App\Models\FeedbackComment;
+use App\Models\MaterialRequirement;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
 use App\Policies\ArtworkPolicy;
 use App\Policies\FeedbackCommentPolicy;
+use App\Policies\PurchasePolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,5 +24,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(ArtworkVersion::class, ArtworkPolicy::class);
         Gate::policy(FeedbackComment::class, FeedbackCommentPolicy::class);
+        Gate::policy(Supplier::class, PurchasePolicy::class);
+        Gate::policy(PurchaseOrder::class, PurchasePolicy::class);
+        Gate::policy(MaterialRequirement::class, PurchasePolicy::class);
     }
 }

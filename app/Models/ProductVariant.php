@@ -33,4 +33,9 @@ class ProductVariant extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    public function materialRequirements(): HasMany
+    {
+        return $this->hasMany(MaterialRequirement::class)->orderBy('id');
+    }
 }

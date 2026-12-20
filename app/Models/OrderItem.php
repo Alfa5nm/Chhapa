@@ -83,4 +83,31 @@ class OrderItem extends Model
             ? DesignProject::dimensionsForVariant($this->variant)
             : null;
     }
+
+    /**
+     * Calculate exact required materials for this order item's quantity from its variant rules.
+     *
+     * @return list<array{material: Material, quantity_per_unit: float, required_quantity: float}>
+     */
+    public function requiredMaterials(): array
+    {
+        $this->loadMissing('variant.materialRequirements.material');
+        if ($this->variant === null) {
+            return [];
+        }
+
+        $requirements = [];
+        foreach ($this->variant->materialRequirements as $rule) {
+            if ($rule->material === null) {
+                continue;
+            }
+            $requirements[] = [
+                'material' => $rule->material,
+                'quantity_per_unit' => $rule->quantity_per_unit,
+                'required_quantity' => $rule->neededForQuantity((int) $this->quantity),
+            ];
+        }
+
+        return $requirements;
+    }
 }
