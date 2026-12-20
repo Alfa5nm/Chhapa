@@ -20,6 +20,8 @@ Route::pattern('version', '[0-9]+');
 Route::pattern('palette', '[0-9]+');
 Route::pattern('order', '[0-9]+');
 Route::pattern('orderItem', '[0-9]+');
+Route::pattern('material', '[0-9]+');
+Route::pattern('reservation', '[0-9]+');
 
 Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function () {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
@@ -32,4 +34,5 @@ Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function ()
     require __DIR__.'/features/mockup.php';
     require __DIR__.'/features/palettes.php';
     require __DIR__.'/features/prepress.php';
+    require __DIR__.'/features/inventory.php';
 });

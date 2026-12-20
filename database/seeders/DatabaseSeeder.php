@@ -3,9 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\DesignTemplate;
+use App\Models\InventoryMovement;
+use App\Models\Material;
 use App\Models\Order;
 use App\Models\PrintingBusiness;
 use App\Models\User;
+use App\Services\InventoryService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -29,7 +32,10 @@ class DatabaseSeeder extends Seeder
 
             $this->demoUser('Ink & Clay Admin', 'ink@example.test', $password, $ink, User::ROLE_BUSINESS_ADMIN);
             $this->demoUser('Ink & Clay Designer', 'designer@example.test', $password, $ink, User::ROLE_DESIGNER_PREPRESS);
+            $inkInventory = $this->demoUser('Ink & Clay Inventory', 'inventory@example.test', $password, $ink, User::ROLE_INVENTORY_STAFF);
+            $this->demoUser('Ink & Clay Production', 'production@example.test', $password, $ink, User::ROLE_PRODUCTION_STAFF);
             $this->demoUser('Threadline Admin', 'thread@example.test', $password, $thread, User::ROLE_BUSINESS_ADMIN);
+            $this->demoUser('Threadline Inventory', 'thread-inventory@example.test', $password, $thread, User::ROLE_INVENTORY_STAFF);
             $customer = $this->demoUser('Demo Customer', 'customer@example.test', $password, null, User::ROLE_CUSTOMER);
 
             $mug = $this->offering($ink, 'MUG-01', 'Custom ceramic mug', 'Mug', 'published',
@@ -67,7 +73,34 @@ class DatabaseSeeder extends Seeder
 
             $this->seedTemplates();
             $this->call(MockupSeeder::class);
+            $this->seedMaterials($ink, $inkInventory);
         });
+    }
+
+    private function seedMaterials(PrintingBusiness $business, User $actor): void
+    {
+        $service = app(InventoryService::class);
+        $defaults = [
+            ['name' => '11 oz Ceramic Mug Blank', 'unit' => 'pcs', 'qty' => 120.0],
+            ['name' => 'Sublimation Transfer Sheet', 'unit' => 'sheets', 'qty' => 300.0],
+        ];
+
+        foreach ($defaults as $item) {
+            $material = $business->materials()->firstOrCreate(
+                ['name' => $item['name']],
+                ['unit' => $item['unit']],
+            );
+
+            if ($material->wasRecentlyCreated) {
+                $service->postMovement(
+                    material: $material,
+                    actor: $actor,
+                    type: InventoryMovement::TYPE_RECEIPT,
+                    quantity: $item['qty'],
+                    reason: 'Initial local demo inventory seed',
+                );
+            }
+        }
     }
 
     private function seedTemplates(): void

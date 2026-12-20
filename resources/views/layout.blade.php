@@ -24,6 +24,10 @@
                 @if (auth()->user()->isBusinessAdmin())
                     <a href="{{ route('workspace.index') }}">Business workspace</a>
                 @endif
+                @can('viewAny', App\Models\Material::class)
+                    <a href="{{ route('inventory.index') }}">Inventory</a>
+                    <a href="{{ route('reservations.index') }}">Reservations</a>
+                @endcan
                 <form method="post" action="{{ route('logout') }}">
                     @csrf
                     <button class="text-button">Sign out</button>
