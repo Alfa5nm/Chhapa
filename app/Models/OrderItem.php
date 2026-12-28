@@ -49,6 +49,11 @@ class OrderItem extends Model
         return $this->hasMany(ProofApproval::class)->orderByDesc('id');
     }
 
+    public function productionJobs(): HasMany
+    {
+        return $this->hasMany(ProductionJob::class)->orderByDesc('id');
+    }
+
     /**
      * Verify that the latest ArtworkVersion has an active, non-invalidated approved ProofApproval
      * and did not fail preflight. Approving an older version (e.g. v2) never authorizes v3.

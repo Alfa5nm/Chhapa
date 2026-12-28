@@ -10,6 +10,7 @@
     <script src="{{ asset('js/whiteboard.js') }}" defer></script>
     <script src="{{ asset('js/palette-panel.js') }}" defer></script>
     <script src="{{ asset('js/review-proof.js') }}" defer></script>
+    <script src="{{ asset('js/scheduling-board.js') }}" defer></script>
     <script src="{{ asset('js/purchasing.js') }}" defer></script>
 </head>
 <body>
@@ -29,6 +30,8 @@
                     <a href="{{ route('inventory.index') }}">Inventory</a>
                     <a href="{{ route('reservations.index') }}">Reservations</a>
                 @endcan
+                @can('viewAny', App\Models\ProductionJob::class)
+                    <a href="{{ route('scheduling.index') }}">Scheduling</a>
                 @can('viewAny', App\Models\PurchaseOrder::class)
                     <a href="{{ route('purchasing.index') }}">Purchasing</a>
                 @endcan
