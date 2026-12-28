@@ -8,6 +8,22 @@ return new class extends Migration
 {
     public function up(): void
     {
+        $createSteps = function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('workflow_template_id')->constrained()->cascadeOnDelete();
+            $table->unsignedInteger('position');
+            $table->string('name');
+            $table->boolean('required');
+            $table->timestamps();
+            $table->unique(['workflow_template_id', 'position']);
+        };
+
+        // Scheduling may already have installed the original equipment tables.
+        if (Schema::hasTable('workflow_templates')) {
+            Schema::create('workflow_steps', $createSteps);
+            return;
+        }
+
         Schema::create('workflow_templates', function (Blueprint $table) {
             $table->id();
             $table->foreignId('printing_business_id')->constrained()->cascadeOnDelete();
@@ -18,15 +34,7 @@ return new class extends Migration
             $table->unique(['product_id', 'printing_method']);
         });
 
-        Schema::create('workflow_steps', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('workflow_template_id')->constrained()->cascadeOnDelete();
-            $table->unsignedInteger('position');
-            $table->string('name');
-            $table->boolean('required');
-            $table->timestamps();
-            $table->unique(['workflow_template_id', 'position']);
-        });
+        Schema::create('workflow_steps', $createSteps);
 
         Schema::create('machines', function (Blueprint $table) {
             $table->id();
@@ -60,6 +68,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::hasColumn('workflow_templates', 'stages')) {
+            Schema::dropIfExists('workflow_steps');
+            return;
+        }
         Schema::dropIfExists('machine_downtimes');
         Schema::dropIfExists('printing_capabilities');
         Schema::dropIfExists('machines');

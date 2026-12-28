@@ -22,6 +22,12 @@ This layout follows Section 6 of the revised CSE470 project outline and the Week
 
 See the [Sprint 2 team guide](docs/sprint-2/README.md) for feature ownership, source links, and dependencies.
 
+## Sprint 3 production
+
+Inventory staff receive purchase orders and track materials. Production staff configure workflows and machines, then schedule order items with approved artwork. Scheduling checks the product, print method, dimensions, maintenance and conflicting bookings. It reserves stock for the job quantity using the variant’s material rules. A manual quantity for the same material can raise that minimum.
+
+When upgrading an existing installation, run `php artisan migrate`. Workflows from the earlier scheduling schema keep their steps. If more than one product matches a workflow, assign the product in Workflows before scheduling.
+
 ## Local setup
 
 Install PHP and Composer 2. Enable the extensions required by Laravel and PHPUnit, including PDO MySQL, PDO SQLite, and GD. Use MySQL or MariaDB and create a dedicated database such as `chhapa_dev`.
@@ -47,13 +53,9 @@ Open [the local app](http://127.0.0.1:8000). When using Apache, set the document
 | Ink & Clay administrator | ink@example.test |
 | Ink & Clay prepress designer | designer@example.test |
 | Threadline administrator | thread@example.test |
+| Ink & Clay inventory | inventory@example.test |
+| Ink & Clay production | production@example.test |
 | Customer | customer@example.test |
-
-For the existing Windows workspace, the local XAMPP MariaDB instance uses port 3307 and keeps its configuration in `storage/catalogue-local-db/my.ini`. Start it from the checkout that contains that directory and use its existing `.env`.
-
-```powershell
-& C:\xampp\mysql\bin\mysqld.exe "--defaults-file=$PWD\storage\catalogue-local-db\my.ini" --console
-```
 
 ## Tests and coursework
 

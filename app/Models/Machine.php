@@ -5,28 +5,83 @@ namespace App\Models;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Machine extends Model
 {
-    protected $fillable = ['printing_business_id', 'name', 'status'];
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_MAINTENANCE = 'maintenance';
+    public const STATUS_INACTIVE = 'inactive';
 
-    public function capabilities()
+    public const STATUSES = [
+        self::STATUS_ACTIVE,
+        'offline',
+        self::STATUS_MAINTENANCE,
+        self::STATUS_INACTIVE,
+    ];
+
+    protected $fillable = [
+        'printing_business_id',
+        'name',
+        'code',
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'printing_business_id' => 'integer',
+        ];
+    }
+
+    public function business(): BelongsTo
+    {
+        return $this->belongsTo(PrintingBusiness::class, 'printing_business_id');
+    }
+
+    public function capabilities(): HasMany
     {
         return $this->hasMany(PrintingCapability::class);
     }
 
-    public function downtimes()
+    public function downtimes(): HasMany
     {
         return $this->hasMany(MachineDowntime::class)->orderBy('starts_at');
     }
 
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(JobSchedule::class)->orderBy('starts_at');
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function supports(string $method, ?float $widthMm = null, ?float $heightMm = null): bool
+    {
+        $this->loadMissing('capabilities');
+
+        return $this->capabilities->contains(
+            fn (PrintingCapability $capability): bool => $capability->supports($method, $widthMm, $heightMm)
+        );
+    }
+
     public function availableAt(DateTimeInterface $start, DateTimeInterface $end): bool
     {
-        $start = CarbonImmutable::instance($start)->setTimezone(config('app.timezone'));
-        $end = CarbonImmutable::instance($end)->setTimezone(config('app.timezone'));
+        return $this->isActive() && $start < $end && ! $this->overlappingDowntime($start, $end);
+    }
 
-        return $this->status === 'active' && $start < $end
-            && $this->downtimes()->where('starts_at', '<', $end)
-                ->where('ends_at', '>', $start)->doesntExist();
+    public function overlappingDowntime(DateTimeInterface $startsAt, DateTimeInterface $endsAt): ?MachineDowntime
+    {
+        $startsAt = CarbonImmutable::instance($startsAt)->setTimezone(config('app.timezone'));
+        $endsAt = CarbonImmutable::instance($endsAt)->setTimezone(config('app.timezone'));
+
+        return $this->downtimes()
+            ->where('starts_at', '<', $endsAt)
+            ->where('ends_at', '>', $startsAt)
+            ->first();
     }
 }

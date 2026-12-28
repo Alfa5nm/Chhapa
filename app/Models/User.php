@@ -94,6 +94,16 @@ class User extends Authenticatable
         return $this->hasMany(ProofApproval::class)->orderByDesc('approved_at');
     }
 
+    public function inventoryMovements(): HasMany
+    {
+        return $this->hasMany(InventoryMovement::class)->orderByDesc('occurred_at');
+    }
+
+    public function materialReservations(): HasMany
+    {
+        return $this->hasMany(MaterialReservation::class)->orderByDesc('id');
+    }
+
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);

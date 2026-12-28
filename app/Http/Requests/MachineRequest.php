@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Machine;
 use App\Models\PrintingCapability;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,7 +16,7 @@ class MachineRequest extends FormRequest
                 'name' => ['required', 'string', 'max:100',
                     Rule::unique('machines')->where('printing_business_id', $this->user()->managed_business_id)],
             ],
-            'machines.status' => ['status' => ['required', Rule::in(['active', 'offline'])]],
+            'machines.status' => ['status' => ['required', Rule::in(Machine::STATUSES)]],
             'machines.capability' => [
                 'method' => ['required', Rule::in(PrintingCapability::methods())],
                 'max_width' => ['required', 'numeric', 'decimal:0,2', 'between:0.01,999999.99'],

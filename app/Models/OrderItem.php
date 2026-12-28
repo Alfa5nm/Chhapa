@@ -49,6 +49,11 @@ class OrderItem extends Model
         return $this->hasMany(ProofApproval::class)->orderByDesc('id');
     }
 
+    public function productionJobs(): HasMany
+    {
+        return $this->hasMany(ProductionJob::class)->orderByDesc('id');
+    }
+
     /**
      * Verify that the latest ArtworkVersion has an active, non-invalidated approved ProofApproval
      * and did not fail preflight. Approving an older version (e.g. v2) never authorizes v3.
@@ -82,5 +87,32 @@ class OrderItem extends Model
         return $this->variant !== null
             ? DesignProject::dimensionsForVariant($this->variant)
             : null;
+    }
+
+    /**
+     * Calculate exact required materials for this order item's quantity from its variant rules.
+     *
+     * @return list<array{material: Material, quantity_per_unit: float, required_quantity: float}>
+     */
+    public function requiredMaterials(): array
+    {
+        $this->loadMissing('variant.materialRequirements.material');
+        if ($this->variant === null) {
+            return [];
+        }
+
+        $requirements = [];
+        foreach ($this->variant->materialRequirements as $rule) {
+            if ($rule->material === null) {
+                continue;
+            }
+            $requirements[] = [
+                'material' => $rule->material,
+                'quantity_per_unit' => $rule->quantity_per_unit,
+                'required_quantity' => $rule->neededForQuantity((int) $this->quantity),
+            ];
+        }
+
+        return $requirements;
     }
 }

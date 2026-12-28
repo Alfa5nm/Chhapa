@@ -23,4 +23,34 @@ class PrintingBusiness extends Model
     {
         return $this->hasMany(Order::class);
     }
+
+    public function materials(): HasMany
+    {
+        return $this->hasMany(Material::class)->orderBy('name');
+    }
+
+    public function workflowTemplates(): HasMany
+    {
+        return $this->hasMany(WorkflowTemplate::class)->orderBy('name');
+    }
+
+    public function machines(): HasMany
+    {
+        return $this->hasMany(Machine::class)->orderBy('name');
+    }
+
+    public function productionJobs(): HasMany
+    {
+        return $this->hasMany(ProductionJob::class)->orderByDesc('id');
+    }
+
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(Supplier::class)->orderBy('name');
+    }
+
+    public function purchaseOrders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrder::class)->orderByDesc('id');
+    }
 }

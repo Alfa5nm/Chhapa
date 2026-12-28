@@ -7,7 +7,7 @@
 <details class="panel" @if (!$workflow || $retry) open @endif>
     <summary><strong>{{ $workflow?->name ?? 'New workflow' }}</strong>
         @if ($workflow)
-            · {{ $workflow->product->name }} · {{ $workflow->printing_method }}
+            · {{ $workflow->product?->name ?? 'Select a product' }} · {{ $workflow->printing_method }}
         @endif
     </summary>
     <form method="post" action="{{ route('workflows.save', $workflow) }}" data-workflow>

@@ -3,9 +3,15 @@
 namespace Database\Seeders;
 
 use App\Models\DesignTemplate;
+use App\Models\InventoryMovement;
+use App\Models\Material;
+use App\Models\MaterialRequirement;
 use App\Models\Order;
 use App\Models\PrintingBusiness;
+use App\Models\ProductVariant;
+use App\Models\PurchaseOrder;
 use App\Models\User;
+use App\Services\InventoryService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -29,7 +35,10 @@ class DatabaseSeeder extends Seeder
 
             $this->demoUser('Ink & Clay Admin', 'ink@example.test', $password, $ink, User::ROLE_BUSINESS_ADMIN);
             $this->demoUser('Ink & Clay Designer', 'designer@example.test', $password, $ink, User::ROLE_DESIGNER_PREPRESS);
+            $inkInventory = $this->demoUser('Ink & Clay Inventory', 'inventory@example.test', $password, $ink, User::ROLE_INVENTORY_STAFF);
+            $this->demoUser('Ink & Clay Production', 'production@example.test', $password, $ink, User::ROLE_PRODUCTION_STAFF);
             $this->demoUser('Threadline Admin', 'thread@example.test', $password, $thread, User::ROLE_BUSINESS_ADMIN);
+            $threadInventory = $this->demoUser('Threadline Inventory', 'thread-inventory@example.test', $password, $thread, User::ROLE_INVENTORY_STAFF);
             $customer = $this->demoUser('Demo Customer', 'customer@example.test', $password, null, User::ROLE_CUSTOMER);
 
             $mug = $this->offering($ink, 'MUG-01', 'Custom ceramic mug', 'Mug', 'published',
@@ -68,7 +77,142 @@ class DatabaseSeeder extends Seeder
             $this->seedTemplates();
             $this->call(MockupSeeder::class);
             $this->call(EquipmentSeeder::class);
+            $this->seedMaterials($ink, $inkInventory);
+            $this->seedThreadlineMaterials($thread, $threadInventory);
+            $this->seedPurchasingAndRequirements($ink, $thread, $mugVariant);
         });
+    }
+
+    private function seedPurchasingAndRequirements(PrintingBusiness $business, PrintingBusiness $thread, ?ProductVariant $mugVariant): void
+    {
+        $suppliers = [
+            [
+                'name' => 'Dhaka Ceramics & Sublimation Co.',
+                'supply_type' => 'Blanks & Substrates',
+                'phone' => '+8801711000240',
+                'email' => 'supply@dhakaceramics.test',
+                'location' => 'Mirpur-10, Dhaka',
+            ],
+            [
+                'name' => 'Padma Ink & Paper House',
+                'supply_type' => 'Inks & Chemicals',
+                'phone' => '+8801812000450',
+                'email' => 'orders@padmaink.test',
+                'location' => 'Motijheel, Dhaka',
+            ],
+            [
+                'name' => 'Bengal Pack & Vinyl Ltd.',
+                'supply_type' => 'Packaging & Finishing',
+                'phone' => '+8801913000780',
+                'email' => 'sales@bengalpack.test',
+                'location' => 'Tejgaon Industrial Area, Dhaka',
+            ],
+        ];
+
+        $primarySupplier = null;
+        foreach ($suppliers as $data) {
+            $created = $business->suppliers()->firstOrCreate(
+                ['name' => $data['name']],
+                $data + ['contact' => $data['phone'].' · '.$data['email']],
+            );
+            $primarySupplier ??= $created;
+        }
+
+        $thread->suppliers()->firstOrCreate(
+            ['name' => 'Gazipur Knitwear Blanks'],
+            [
+                'supply_type' => 'Fabrics & Apparel',
+                'phone' => '+8801755000880',
+                'email' => 'blanks@gazipurknit.test',
+                'location' => 'Tongi, Gazipur',
+                'contact' => '+8801755000880 · blanks@gazipurknit.test',
+            ],
+        );
+
+        $mugBlank = $business->materials()->where('name', '11 oz Ceramic Mug Blank')->first();
+        $transferSheet = $business->materials()->where('name', 'Sublimation Transfer Sheet')->first();
+
+        if ($mugVariant !== null && $mugBlank !== null && $transferSheet !== null) {
+            MaterialRequirement::firstOrCreate(
+                ['product_variant_id' => $mugVariant->id, 'material_id' => $mugBlank->id],
+                ['quantity_per_unit' => 1.0],
+            );
+            MaterialRequirement::firstOrCreate(
+                ['product_variant_id' => $mugVariant->id, 'material_id' => $transferSheet->id],
+                ['quantity_per_unit' => 1.0],
+            );
+        }
+
+        if ($mugBlank !== null && $primarySupplier !== null && $business->purchaseOrders()->doesntExist()) {
+            $po = $business->purchaseOrders()->create([
+                'supplier_id' => $primarySupplier->id,
+                'status' => PurchaseOrder::STATUS_ORDERED,
+                'ordered_at' => now(),
+            ]);
+            $po->lines()->create([
+                'material_id' => $mugBlank->id,
+                'ordered_quantity' => 100.0,
+                'received_quantity' => 0.0,
+                'unit_cost' => 95.00,
+            ]);
+        }
+    }
+
+    private function seedMaterials(PrintingBusiness $business, User $actor): void
+    {
+        $service = app(InventoryService::class);
+        $defaults = [
+            ['name' => '11 oz Ceramic Mug Blank', 'unit' => 'pcs', 'qty' => 120.0],
+            ['name' => '15 oz Matte Mug Blank', 'unit' => 'pcs', 'qty' => 60.0],
+            ['name' => 'Sublimation Transfer Sheet', 'unit' => 'sheets', 'qty' => 300.0],
+            ['name' => 'A3 Matte Cardstock 300gsm', 'unit' => 'sheets', 'qty' => 250.0],
+            ['name' => 'Sublimation CMYK Ink', 'unit' => 'ml', 'qty' => 2000.0],
+            ['name' => 'Heat-Resistant Tape Roll', 'unit' => 'rolls', 'qty' => 24.0],
+        ];
+
+        foreach ($defaults as $item) {
+            $material = $business->materials()->firstOrCreate(
+                ['name' => $item['name']],
+                ['unit' => $item['unit']],
+            );
+
+            if ($material->wasRecentlyCreated) {
+                $service->postMovement(
+                    material: $material,
+                    actor: $actor,
+                    type: InventoryMovement::TYPE_RECEIPT,
+                    quantity: $item['qty'],
+                    reason: 'Initial local demo inventory seed',
+                );
+            }
+        }
+    }
+
+    private function seedThreadlineMaterials(PrintingBusiness $thread, User $actor): void
+    {
+        $service = app(InventoryService::class);
+        $defaults = [
+            ['name' => 'Cotton Crewneck Tee Blank (M)', 'unit' => 'pcs', 'qty' => 80.0],
+            ['name' => 'Plastisol Screen Ink', 'unit' => 'kg', 'qty' => 15.0],
+            ['name' => 'DTG Pretreatment Roll', 'unit' => 'meters', 'qty' => 120.0],
+        ];
+
+        foreach ($defaults as $item) {
+            $material = $thread->materials()->firstOrCreate(
+                ['name' => $item['name']],
+                ['unit' => $item['unit']],
+            );
+
+            if ($material->wasRecentlyCreated) {
+                $service->postMovement(
+                    material: $material,
+                    actor: $actor,
+                    type: InventoryMovement::TYPE_RECEIPT,
+                    quantity: $item['qty'],
+                    reason: 'Initial local demo inventory seed',
+                );
+            }
+        }
     }
 
     private function seedTemplates(): void

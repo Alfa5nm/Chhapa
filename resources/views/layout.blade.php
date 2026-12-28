@@ -17,6 +17,8 @@
     <script src="{{ asset('js/whiteboard.js') }}" defer></script>
     <script src="{{ asset('js/palette-panel.js') }}" defer></script>
     <script src="{{ asset('js/review-proof.js') }}" defer></script>
+    <script src="{{ asset('js/scheduling-board.js') }}" defer></script>
+    <script src="{{ asset('js/purchasing.js') }}" defer></script>
 </head>
 
 <body>
@@ -42,6 +44,16 @@
                     @if (auth()->user()->isBusinessAdmin())
                         <a href="{{ route('workspace.index') }}">Business workspace</a>
                     @endif
+                    @can('viewAny', App\Models\Material::class)
+                        <a href="{{ route('inventory.index') }}">Inventory</a>
+                        <a href="{{ route('reservations.index') }}">Reservations</a>
+                    @endcan
+                    @can('viewAny', App\Models\ProductionJob::class)
+                        <a href="{{ route('scheduling.index') }}">Scheduling</a>
+                    @endcan
+                    @can('viewAny', App\Models\PurchaseOrder::class)
+                        <a href="{{ route('purchasing.index') }}">Purchasing</a>
+                    @endcan
                     <form method="post" action="{{ route('logout') }}">
                         @csrf
                         <button class="text-button">Sign out</button>

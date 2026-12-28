@@ -21,7 +21,7 @@
                     @csrf
                     @method('PATCH')
                     <label>Status<select name="status">
-                            @foreach (['active', 'offline'] as $status)
+                            @foreach (App\Models\Machine::STATUSES as $status)
                                 <option value="{{ $status }}" @selected($status === $machine->status)>
                                     {{ ucfirst($status) }}</option>
                             @endforeach

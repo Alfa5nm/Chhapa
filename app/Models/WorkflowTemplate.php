@@ -9,7 +9,20 @@ class WorkflowTemplate extends Model
 {
     public const MAX_STEPS = 100;
 
-    protected $fillable = ['printing_business_id', 'product_id', 'name', 'printing_method'];
+    protected $fillable = ['printing_business_id', 'product_id', 'name', 'printing_method', 'is_active'];
+
+    public function productionJobs()
+    {
+        return $this->hasMany(ProductionJob::class);
+    }
+
+    public function matchesOrderItem(OrderItem $item): bool
+    {
+        $variant = $item->variant;
+
+        return $variant && $variant->product_id === $this->product_id
+            && $variant->method === $this->printing_method;
+    }
 
     public function product()
     {
