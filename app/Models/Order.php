@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -54,5 +55,20 @@ class Order extends Model
 
         return $this->items->isNotEmpty()
             && $this->items->every(fn (OrderItem $item): bool => $item->hasApprovedLatestArtwork());
+    }
+
+    public function fulfillments(): HasMany
+    {
+        return $this->hasMany(Fulfillment::class)->latest('id');
+    }
+
+    public function invoice(): HasOne
+    {
+        return $this->hasOne(Invoice::class);
+    }
+
+    public function isApprovedForDispatch(): bool
+    {
+        return in_array($this->status, [self::STATUS_APPROVED, self::STATUS_IN_PRODUCTION, self::STATUS_COMPLETED], true);
     }
 }

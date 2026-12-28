@@ -10,6 +10,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Policies\ArtworkPolicy;
 use App\Policies\FeedbackCommentPolicy;
+use App\Policies\FulfillmentInvoicePolicy;
 use App\Policies\ProductionJobPolicy;
 use App\Policies\PurchasePolicy;
 use Illuminate\Support\Facades\Gate;
@@ -24,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('access-dispatch', [FulfillmentInvoicePolicy::class, 'access']);
+        Gate::define('view-handover', [FulfillmentInvoicePolicy::class, 'viewHandover']);
+        Gate::define('confirm-handover', [FulfillmentInvoicePolicy::class, 'handover']);
+        Gate::define('view-invoice', [FulfillmentInvoicePolicy::class, 'viewInvoice']);
+        Gate::define('issue-invoice', [FulfillmentInvoicePolicy::class, 'bill']);
         Gate::define('manage-equipment', [\App\Policies\EquipmentPolicy::class, 'manage']);
         Gate::policy(ArtworkVersion::class, ArtworkPolicy::class);
         Gate::policy(FeedbackComment::class, FeedbackCommentPolicy::class);

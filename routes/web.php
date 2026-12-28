@@ -34,6 +34,7 @@ Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function ()
         ->except('destroy');
 
     require __DIR__.'/features/equipment.php';
+    require __DIR__.'/features/fulfillment_invoicing.php';
     require __DIR__.'/features/whiteboard.php';
     require __DIR__.'/features/artwork.php';
     require __DIR__.'/features/mockup.php';

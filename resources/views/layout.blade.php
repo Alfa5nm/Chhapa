@@ -37,6 +37,9 @@
                     <a href="{{ route('designs.index') }}">My designs</a>
                     <a href="{{ route('artwork.index') }}">Artwork history</a>
                     <a href="{{ route('palettes.index') }}">Color palettes</a>
+                    @can('access-dispatch')
+                        <a href="{{ route('dispatch.index') }}">Handovers &amp; invoices</a>
+                    @endcan
                     @can('manage-equipment')
                         <a href="{{ route('workflows.index') }}">Workflows</a>
                         <a href="{{ route('machines.index') }}">Machines</a>

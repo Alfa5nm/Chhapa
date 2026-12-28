@@ -115,4 +115,19 @@ class OrderItem extends Model
 
         return $requirements;
     }
+
+    public function fulfillmentLines(): HasMany
+    {
+        return $this->hasMany(FulfillmentLine::class);
+    }
+
+    public function billingPrice(): ?string
+    {
+        // Older orders do not have a price snapshot.
+        if (array_key_exists('unit_price_snapshot', $this->getAttributes())) {
+            return $this->unit_price_snapshot;
+        }
+
+        return $this->variant->unit_price;
+    }
 }
