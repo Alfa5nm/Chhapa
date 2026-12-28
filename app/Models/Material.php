@@ -27,6 +27,16 @@ class Material extends Model
         return $this->hasMany(MaterialReservation::class)->orderByDesc('id');
     }
 
+    public function purchaseLines(): HasMany
+    {
+        return $this->hasMany(PurchaseLine::class)->orderByDesc('id');
+    }
+
+    public function materialRequirements(): HasMany
+    {
+        return $this->hasMany(MaterialRequirement::class)->orderBy('id');
+    }
+
     public function onHandQuantity(): float
     {
         return round((float) $this->movements()->sum('quantity'), 3);

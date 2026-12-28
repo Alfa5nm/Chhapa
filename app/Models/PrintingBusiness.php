@@ -42,5 +42,13 @@ class PrintingBusiness extends Model
     public function productionJobs(): HasMany
     {
         return $this->hasMany(ProductionJob::class)->orderByDesc('id');
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(Supplier::class)->orderBy('name');
+    }
+
+    public function purchaseOrders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrder::class)->orderByDesc('id');
     }
 }
