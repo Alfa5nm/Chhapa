@@ -48,14 +48,19 @@ php artisan serve
 
 Open [the local app](http://127.0.0.1:8000). When using Apache, set the document root to `public/` and enable URL rewriting.
 
-| Demo role | Email |
-| --- | --- |
-| Ink & Clay administrator | ink@example.test |
-| Ink & Clay prepress designer | designer@example.test |
-| Threadline administrator | thread@example.test |
-| Ink & Clay inventory | inventory@example.test |
-| Ink & Clay production | production@example.test |
-| Customer | customer@example.test |
+Open the [account directory and testing checklist](docs/test-accounts.html) from your local checkout in a browser. Its links use port 8000. Seeding creates missing accounts and keeps existing passwords.
+
+| Role | Ink & Clay | Threadline |
+| --- | --- | --- |
+| Business admin | ink@example.test | thread@example.test |
+| Sales | sales@example.test | thread-sales@example.test |
+| Designer / prepress | designer@example.test | thread-designer@example.test |
+| Inventory | inventory@example.test | thread-inventory@example.test |
+| Production | production@example.test | thread-production@example.test |
+| Quality and fulfillment | qc@example.test | thread-qc@example.test |
+| Finance | finance@example.test | thread-finance@example.test |
+
+Use `customer@example.test` and `customer2@example.test` to check order privacy. Use `platform@example.test` to check that business reports are restricted to business admins.
 
 ## Tests and coursework
 
