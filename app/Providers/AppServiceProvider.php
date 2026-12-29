@@ -14,6 +14,8 @@ use App\Policies\FulfillmentInvoicePolicy;
 use App\Policies\ProductionJobPolicy;
 use App\Policies\PurchasePolicy;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -37,5 +39,22 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Supplier::class, PurchasePolicy::class);
         Gate::policy(PurchaseOrder::class, PurchasePolicy::class);
         Gate::policy(MaterialRequirement::class, PurchasePolicy::class);
+
+        View::composer('layout', function ($view): void {
+            $user = auth()->user();
+            if ($user === null || ! Schema::hasTable('notifications')) {
+                $view->with([
+                    'unreadNotificationCount' => 0,
+                    'unreadNotifications' => collect(),
+                ]);
+
+                return;
+            }
+
+            $view->with([
+                'unreadNotificationCount' => $user->unreadNotifications()->count(),
+                'unreadNotifications' => $user->unreadNotifications()->latest()->limit(3)->get(),
+            ]);
+        });
     }
 }

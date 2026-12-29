@@ -34,11 +34,14 @@ class DatabaseSeeder extends Seeder
             $thread = PrintingBusiness::firstOrCreate(['slug' => 'threadline'], ['name' => 'Threadline Press']);
 
             $this->demoUser('Ink & Clay Admin', 'ink@example.test', $password, $ink, User::ROLE_BUSINESS_ADMIN);
+            $this->demoUser('Ink & Clay Sales', 'sales@example.test', $password, $ink, User::ROLE_SALES_STAFF);
             $this->demoUser('Ink & Clay Designer', 'designer@example.test', $password, $ink, User::ROLE_DESIGNER_PREPRESS);
             $inkInventory = $this->demoUser('Ink & Clay Inventory', 'inventory@example.test', $password, $ink, User::ROLE_INVENTORY_STAFF);
             $this->demoUser('Ink & Clay Production', 'production@example.test', $password, $ink, User::ROLE_PRODUCTION_STAFF);
             $this->demoUser('Ink & Clay QC', 'qc@example.test', $password, $ink, User::ROLE_QUALITY_FULFILLMENT);
             $this->demoUser('Threadline Admin', 'thread@example.test', $password, $thread, User::ROLE_BUSINESS_ADMIN);
+            $this->demoUser('Threadline Sales', 'thread-sales@example.test', $password, $thread, User::ROLE_SALES_STAFF);
+            $this->demoUser('Threadline Designer', 'thread-designer@example.test', $password, $thread, User::ROLE_DESIGNER_PREPRESS);
             $threadInventory = $this->demoUser('Threadline Inventory', 'thread-inventory@example.test', $password, $thread, User::ROLE_INVENTORY_STAFF);
             $this->demoUser('Threadline QC', 'thread-qc@example.test', $password, $thread, User::ROLE_QUALITY_FULFILLMENT);
             $customer = $this->demoUser('Demo Customer', 'customer@example.test', $password, null, User::ROLE_CUSTOMER);
@@ -64,7 +67,10 @@ class DatabaseSeeder extends Seeder
 
             $mugVariant = $mug->variants()->first();
             if ($mugVariant !== null && $customer->orders()->doesntExist()) {
-                $order = new Order(['status' => Order::STATUS_SUBMITTED]);
+                $order = new Order([
+                    'status' => Order::STATUS_SUBMITTED,
+                    'submitted_at' => now(),
+                ]);
                 $order->customer()->associate($customer);
                 $order->business()->associate($ink);
                 $order->save();
@@ -72,6 +78,7 @@ class DatabaseSeeder extends Seeder
                 $order->items()->create([
                     'product_variant_id' => $mugVariant->id,
                     'quantity' => 24,
+                    'unit_price_snapshot' => $mugVariant->unit_price,
                     'specifications' => 'Initial Sprint 2 foundation demo item (11 oz Gloss Sublimation).',
                 ]);
             }

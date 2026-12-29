@@ -45,9 +45,9 @@
             <p>No invoice has been issued.</p>
             @can('issue-invoice', $order)
                 @foreach ($order->items as $item)
-                    <p>{{ $item->variant->product->name }} · {{ $item->quantity }} × {{ $item->billingPrice() ?? 'Price needed' }}</p>
+                    <p>{{ $item->variant->product->name }} · {{ $item->quantity }} × {{ $item->unit_price_snapshot ?? 'Price needed' }}</p>
                 @endforeach
-                <p>Check the prices before issuing. Older orders without a price snapshot field use the catalogue price.</p>
+                <p>Check the prices before issuing. Each item needs a saved price.</p>
                 <form method="post" action="{{ route('invoices.store', $order) }}">
                     @csrf
                     <button class="button" @disabled(!$order->isApprovedForDispatch())>Issue final invoice</button>

@@ -34,12 +34,6 @@ class FulfillmentAndInvoicingTest extends TestCase
     // Install only the missing teammate tables before MariaDB starts the test transaction.
     public function beginDatabaseTransaction(): void
     {
-        if (! Schema::hasTable('quality_checks')) {
-            DB::statement('CREATE TABLE quality_checks (production_job_id BIGINT, accepted_qty INTEGER)');
-        }
-        if (! Schema::hasTable('order_changes')) {
-            DB::statement('CREATE TABLE order_changes (id INTEGER, order_id BIGINT, order_item_id BIGINT, decision VARCHAR(20), proposed_change TEXT)');
-        }
         if (! Schema::hasTable('payments')) {
             DB::statement('CREATE TABLE payments (invoice_id BIGINT, printing_business_id BIGINT, amount DECIMAL(12,2), status VARCHAR(20))');
         }
@@ -68,7 +62,7 @@ class FulfillmentAndInvoicingTest extends TestCase
         $this->order->customer()->associate($this->customer);
         $this->order->save();
         $this->item = $this->order->items()->create([
-            'product_variant_id' => $variant->id, 'quantity' => 10, 'specifications' => 'Wrap',
+            'product_variant_id' => $variant->id, 'quantity' => 10, 'unit_price_snapshot' => '25.10', 'specifications' => 'Wrap',
         ]);
     }
 
@@ -95,14 +89,16 @@ class FulfillmentAndInvoicingTest extends TestCase
             'printing_business_id' => $this->order->printing_business_id, 'workflow_template_id' => $workflow->id,
             'state' => ProductionJob::STATE_COMPLETED, 'quantity' => 10,
         ]);
-        DB::table('quality_checks')->insert(['production_job_id' => $job->id, 'accepted_qty' => 6]);
+        $check = $job->qualityChecks()->create([
+            'user_id' => $this->dispatch->id, 'accepted_qty' => 6, 'inspected_at' => now(),
+        ]);
         $this->post($url, $data + ['proof' => UploadedFile::fake()->image('receipt.png')])->assertRedirect($url);
         $line = FulfillmentLine::sole();
         Storage::disk('local')->assertExists($line->proof_path);
         $this->assertSame(6, FulfillmentLine::remainingQuantity($this->item));
         $this->assertSame(2, FulfillmentLine::readyQuantity($this->item));
         $this->post($url, $data)->assertSessionHasErrors('quantity');
-        DB::table('quality_checks')->update(['accepted_qty' => 12]);
+        $check->update(['accepted_qty' => 12]);
         $this->post($url, ['quantity' => 7] + $data)->assertSessionHasErrors('quantity');
         $this->post($url, ['method' => 'pickup', 'quantity' => 6] + $data)->assertRedirect($url);
         $this->assertSame(0, FulfillmentLine::remainingQuantity($this->item->fresh()));
@@ -119,9 +115,9 @@ class FulfillmentAndInvoicingTest extends TestCase
         $second->quantity = 2;
         $second->save();
         foreach (['approved', 'pending', 'rejected'] as $index => $decision) {
-            DB::table('order_changes')->insert([
-                'id' => $index + 1, 'order_id' => $this->order->id, 'order_item_id' => $this->item->id,
-                'decision' => $decision, 'proposed_change' => json_encode(['adjustment' => '-1.20']),
+            $this->order->changes()->create([
+                'requested_by_id' => $this->customer->id, 'order_item_id' => $this->item->id,
+                'decision' => $decision, 'proposed_change' => ['adjustment' => '-1.20'],
             ]);
         }
         $url = route('invoices.store', $this->order);
@@ -146,6 +142,23 @@ class FulfillmentAndInvoicingTest extends TestCase
         $this->actingAs($this->customer)->get($url)->assertOk()->assertSee('260.25')->assertDontSee('Add adjustment');
         $this->expectException(LogicException::class);
         $invoice->lines()->first()->update(['quantity' => 99]);
+    }
+
+    public function test_approved_quantity_is_billed_once_at_the_saved_price(): void
+    {
+        $admin = $this->user('business_admin', $this->order->business);
+        $change = $this->order->requestChange($this->customer, ['quantity' => 12], $this->item);
+        $change->approve($admin);
+        $this->item->variant->update(['unit_price' => 100]);
+
+        $invoice = Invoice::issue($this->order, $this->finance);
+        $this->assertSame(301.20, $invoice->total());
+        $this->assertSame(12, $invoice->lines()->sole()->quantity);
+
+        $later = $this->order->requestChange($this->customer, ['quantity' => 15], $this->item->fresh());
+        $this->actingAs($admin)->post(route('order-changes.decide', $later), ['decision' => 'approved'])
+            ->assertSessionHasErrors('quantity');
+        $this->assertSame(12, $this->item->fresh()->quantity);
     }
 
     public function test_issued_invoice_lines_cannot_be_deleted(): void
@@ -174,7 +187,7 @@ class FulfillmentAndInvoicingTest extends TestCase
         $this->order->update(['status' => Order::STATUS_SUBMITTED]);
         $this->actingAs($this->finance)->post($url)->assertSessionHasErrors('order');
         $this->order->update(['status' => Order::STATUS_APPROVED]);
-        $this->item->variant->update(['unit_price' => null]);
+        $this->item->update(['unit_price_snapshot' => null]);
         $this->post($url)->assertSessionHasErrors('order');
         $this->assertDatabaseCount('invoices', 0);
     }

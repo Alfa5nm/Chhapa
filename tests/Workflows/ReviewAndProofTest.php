@@ -345,6 +345,77 @@ class ReviewAndProofTest extends TestCase
             ->assertSee('Updated on whiteboard and uploaded v2.');
     }
 
+    public function test_customers_can_comment_on_feedback_but_only_staff_can_flag_layout_issues_or_resolve_threads(): void
+    {
+        $v1 = $this->uploadOrderItemVersion('v1-customer.png', 'Customer artwork');
+
+        // Customer sees the feedback composer without layout-flag checkboxes or thread resolution controls
+        $this->actingAs($this->customer)
+            ->get(route('order-items.feedback.index', [$this->order, $this->orderItem]))
+            ->assertOk()
+            ->assertSee('Post feedback on v1')
+            ->assertDontSee('Flag basic layout issues (optional)')
+            ->assertDontSee('Mark resolved');
+
+        // Customer can post a plain feedback comment thread
+        $this->actingAs($this->customer)
+            ->post(route('order-items.feedback.store', [$this->order, $this->orderItem, $v1]), [
+                'body' => 'Could you check if the logo margin looks centered?',
+            ])
+            ->assertRedirect();
+
+        $thread = DesignFeedback::sole();
+
+        // Customer cannot submit manual layout flags, auto-warnings, or resolve/reopen threads (403)
+        $this->actingAs($this->customer)
+            ->post(route('order-items.feedback.store', [$this->order, $this->orderItem, $v1]), [
+                'body' => 'Customer attempting layout flags',
+                'layout_flags' => ['out_of_bounds'],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->customer)
+            ->post(route('order-items.feedback.store', [$this->order, $this->orderItem, $v1]), [
+                'body' => 'Customer attempting auto warnings',
+                'include_auto_warnings' => '1',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->customer)
+            ->patch(route('feedback.resolve', $thread))
+            ->assertForbidden();
+
+        // Printing business designer sees layout-flagging controls and can resolve + reopen threads
+        $this->actingAs($this->inkDesigner)
+            ->get(route('order-items.feedback.index', [$this->order, $this->orderItem]))
+            ->assertOk()
+            ->assertSee('Flag basic layout issues (optional)')
+            ->assertSee('Mark resolved');
+
+        $this->actingAs($this->inkDesigner)
+            ->patch(route('feedback.resolve', $thread))
+            ->assertRedirect();
+        $this->assertSame(DesignFeedback::STATE_RESOLVED, $thread->fresh()->state);
+
+        $this->actingAs($this->inkDesigner)
+            ->patch(route('feedback.reopen', $thread))
+            ->assertRedirect();
+        $this->assertSame(DesignFeedback::STATE_OPEN, $thread->fresh()->state);
+
+        // Sales staff of the same business can read design feedback (200) without posting/flagging (403)
+        $sales = $this->makeStaff('sales@example.test', $this->ink, User::ROLE_SALES_STAFF);
+        $this->actingAs($sales)
+            ->get(route('order-items.feedback.index', [$this->order, $this->orderItem]))
+            ->assertOk()
+            ->assertDontSee('Post feedback on v1');
+
+        $this->actingAs($sales)
+            ->post(route('order-items.feedback.store', [$this->order, $this->orderItem, $v1]), [
+                'body' => 'Sales staff should not create design threads',
+            ])
+            ->assertForbidden();
+    }
+
     public function test_customers_get_403_on_prepress_endpoints_and_staff_cannot_approve_proofs(): void
     {
         $v1 = $this->uploadOrderItemVersion('v1-art.png', 'Initial upload');

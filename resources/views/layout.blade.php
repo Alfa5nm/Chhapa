@@ -19,6 +19,7 @@
     <script src="{{ asset('js/review-proof.js') }}" defer></script>
     <script src="{{ asset('js/scheduling-board.js') }}" defer></script>
     <script src="{{ asset('js/purchasing.js') }}" defer></script>
+    <script src="{{ asset('js/order-builder.js') }}" defer></script>
 </head>
 
 <body>
@@ -34,6 +35,10 @@
             <div class="nav-links">
                 <a href="{{ route('catalogue.index') }}">Browse catalogue</a>
                 @auth
+                    <a href="{{ route('orders.index') }}">Orders</a>
+                    @can('viewChangeQueue', App\Models\Order::class)
+                        <a href="{{ route('order-changes.index') }}">Change requests</a>
+                    @endcan
                     <a href="{{ route('designs.index') }}">My designs</a>
                     <a href="{{ route('artwork.index') }}">Artwork history</a>
                     <a href="{{ route('palettes.index') }}">Color palettes</a>
@@ -61,6 +66,12 @@
                     @can('viewAny', App\Models\PurchaseOrder::class)
                         <a href="{{ route('purchasing.index') }}">Purchasing</a>
                     @endcan
+                    <a href="{{ route('notifications.index') }}">
+                        Notifications
+                        @if (($unreadNotificationCount ?? 0) > 0)
+                            <span class="notif-badge">{{ $unreadNotificationCount }}</span>
+                        @endif
+                    </a>
                     <form method="post" action="{{ route('logout') }}">
                         @csrf
                         <button class="text-button">Sign out</button>
@@ -75,6 +86,45 @@
         @if (session('success'))
             <p class="notice" role="status">{{ session('success') }}</p>
         @endif
+        @auth
+            @if (($unreadNotifications ?? collect())->isNotEmpty() && ! request()->routeIs('notifications.index'))
+                <section class="notif-banner stack" aria-label="Unread notifications">
+                    <div class="po-card-head">
+                        <strong>Unread updates ({{ $unreadNotificationCount }})</strong>
+                        <div class="wb-toolbar">
+                            <a class="text-button" href="{{ route('notifications.index') }}">View all notifications</a>
+                            <form method="post" action="{{ route('notifications.read-all') }}">
+                                @csrf
+                                <button class="text-button">Mark all read</button>
+                            </form>
+                        </div>
+                    </div>
+                    @foreach ($unreadNotifications as $notification)
+                        @php $ndata = $notification->data ?? []; @endphp
+                        <div class="notif-banner-row">
+                            <div>
+                                <span class="status status-{{ $ndata['decision'] ?? 'pending' }}">{{ ucfirst($ndata['event'] ?? 'update') }}</span>
+                                <strong>{{ $ndata['title'] ?? 'Update' }}</strong>
+                                <span class="muted">— {{ $ndata['message'] ?? '' }}</span>
+                            </div>
+                            <div class="wb-toolbar">
+                                @if (! empty($ndata['url']))
+                                    <form method="post" action="{{ route('notifications.read', $notification->id) }}">
+                                        @csrf
+                                        <input type="hidden" name="redirect_to" value="{{ $ndata['url'] }}">
+                                        <button class="button button-secondary">Open</button>
+                                    </form>
+                                @endif
+                                <form method="post" action="{{ route('notifications.read', $notification->id) }}">
+                                    @csrf
+                                    <button class="text-button">Dismiss</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </section>
+            @endif
+        @endauth
         @yield('content')
     </main>
     <footer class="site-footer">

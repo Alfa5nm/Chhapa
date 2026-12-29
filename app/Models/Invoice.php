@@ -79,7 +79,7 @@ class Invoice extends Model
 
             foreach ($order->items as $item) {
                 $product = $item->variant->product;
-                $price = $item->billingPrice();
+                $price = $item->unit_price_snapshot;
                 if ($price === null || $price < 0 || $product->printing_business_id !== $order->printing_business_id) {
                     throw ValidationException::withMessages(['order' => 'Check the product and price for item #'.$item->id.'.']);
                 }
@@ -104,17 +104,11 @@ class Invoice extends Model
 
     private function includeApprovedChanges(User $staff): void
     {
-        if (! Schema::hasTable('order_changes')) {
-            return;
-        }
-
-        $changes = DB::table('order_changes')->where('order_id', $this->order_id)
-            ->whereIn('decision', ['approved', 'accepted'])->lockForUpdate()->get();
+        $changes = $this->order->changes()->where('decision', OrderChange::DECISION_APPROVED)->get();
 
         foreach ($changes as $change) {
-            // Quantity edits already appear in the order. Only add explicit charges or discounts.
-            $details = json_decode($change->proposed_change ?? '', true);
-            $amount = $change->adjustment ?? $details['adjustment'] ?? null;
+            // Approved quantities are already reflected in each order item.
+            $amount = $change->proposed_change['adjustment'] ?? null;
             if ($amount === null) {
                 continue;
             }

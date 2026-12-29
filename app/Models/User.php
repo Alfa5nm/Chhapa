@@ -5,9 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    use Notifiable;
     public const ROLE_CUSTOMER = 'customer';
     public const ROLE_BUSINESS_ADMIN = 'business_admin';
     public const ROLE_SALES_STAFF = 'sales_staff';
@@ -102,6 +104,16 @@ class User extends Authenticatable
     public function materialReservations(): HasMany
     {
         return $this->hasMany(MaterialReservation::class)->orderByDesc('id');
+    }
+
+    public function requestedOrderChanges(): HasMany
+    {
+        return $this->hasMany(OrderChange::class, 'requested_by_id')->orderByDesc('id');
+    }
+
+    public function reviewedOrderChanges(): HasMany
+    {
+        return $this->hasMany(OrderChange::class, 'reviewed_by_id')->orderByDesc('id');
     }
 
     public function hasRole(string ...$roles): bool

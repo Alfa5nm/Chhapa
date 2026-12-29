@@ -22,7 +22,7 @@ class FeedbackController
     public function index(Request $request, Order $order, OrderItem $orderItem): View
     {
         abort_if($orderItem->order_id !== $order->id, 404);
-        Gate::authorize('commentOnFeedback', $order);
+        Gate::authorize('view', $order);
 
         $orderItem->load([
             'order.business',
@@ -74,8 +74,9 @@ class FeedbackController
         Gate::authorize('commentOnFeedback', $order);
 
         $user = $request->user();
+        $canFlagLayout = Gate::allows('reviewArtwork', $order);
         $body = trim((string) $request->validated('body'));
-        $selectedFlags = (array) $request->validated('layout_flags', []);
+        $selectedFlags = $canFlagLayout ? (array) $request->validated('layout_flags', []) : [];
 
         $warnings = [];
         foreach ($selectedFlags as $code) {
@@ -87,7 +88,7 @@ class FeedbackController
             }
         }
 
-        if ($request->boolean('include_auto_warnings')) {
+        if ($canFlagLayout && $request->boolean('include_auto_warnings')) {
             foreach (DesignFeedback::detectLayoutWarnings($version, $orderItem) as $autoWarning) {
                 $warnings[] = $autoWarning;
             }
@@ -170,7 +171,7 @@ class FeedbackController
         $orderItem = $feedback->orderItem;
         $order = $orderItem->order;
 
-        Gate::authorize('commentOnFeedback', $order);
+        Gate::authorize('reviewArtwork', $order);
 
         $feedback->resolve($request->user());
 
@@ -191,7 +192,7 @@ class FeedbackController
         $orderItem = $feedback->orderItem;
         $order = $orderItem->order;
 
-        Gate::authorize('commentOnFeedback', $order);
+        Gate::authorize('reviewArtwork', $order);
 
         $feedback->reopen();
 

@@ -79,37 +79,41 @@
             </section>
         @endif
 
-        <section class="panel stack" style="margin-bottom: 1.25rem;">
-            <h2>New feedback thread for Artwork Version v{{ $selectedVersion->version }}</h2>
-            <form class="stack" method="post" action="{{ route('order-items.feedback.store', [$order, $orderItem, $selectedVersion]) }}">
-                @csrf
-                <label>Feedback comment
-                    <textarea name="body" rows="3" maxlength="2000" required placeholder="Describe requested design adjustments, bleed/margin notes, or resolution issues...">{{ old('body') }}</textarea>
-                </label>
+        @can('commentOnFeedback', $order)
+            <section class="panel stack" style="margin-bottom: 1.25rem;">
+                <h2>New feedback thread for Artwork Version v{{ $selectedVersion->version }}</h2>
+                <form class="stack" method="post" action="{{ route('order-items.feedback.store', [$order, $orderItem, $selectedVersion]) }}">
+                    @csrf
+                    <label>Feedback comment
+                        <textarea name="body" rows="3" maxlength="2000" required placeholder="Describe requested design adjustments, bleed/margin notes, or resolution issues...">{{ old('body') }}</textarea>
+                    </label>
 
-                <fieldset class="panel stack" style="background: var(--paper);">
-                    <legend><strong>Flag basic layout issues (optional)</strong></legend>
-                    <div class="form-grid">
-                        @foreach ($layoutFlags as $code => $label)
-                            <label class="checkbox-inline">
-                                <input type="checkbox" name="layout_flags[]" value="{{ $code }}" @checked(in_array($code, (array) old('layout_flags', []), true))>
-                                <span>{{ $label }}</span>
-                            </label>
-                        @endforeach
+                    @can('reviewArtwork', $order)
+                        <fieldset class="panel stack" style="background: var(--paper);">
+                            <legend><strong>Flag basic layout issues (optional)</strong></legend>
+                            <div class="form-grid">
+                                @foreach ($layoutFlags as $code => $label)
+                                    <label class="checkbox-inline">
+                                        <input type="checkbox" name="layout_flags[]" value="{{ $code }}" @checked(in_array($code, (array) old('layout_flags', []), true))>
+                                        <span>{{ $label }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @if ($layoutWarnings !== [])
+                                <label class="checkbox-inline">
+                                    <input type="checkbox" name="include_auto_warnings" value="1" checked>
+                                    <span>Attach detected element/resolution warnings from v{{ $selectedVersion->version }}</span>
+                                </label>
+                            @endif
+                        </fieldset>
+                    @endcan
+
+                    <div>
+                        <button class="button">Post feedback on v{{ $selectedVersion->version }}</button>
                     </div>
-                    @if ($layoutWarnings !== [])
-                        <label class="checkbox-inline">
-                            <input type="checkbox" name="include_auto_warnings" value="1" checked>
-                            <span>Attach detected element/resolution warnings from v{{ $selectedVersion->version }}</span>
-                        </label>
-                    @endif
-                </fieldset>
-
-                <div>
-                    <button class="button">Post feedback on v{{ $selectedVersion->version }}</button>
-                </div>
-            </form>
-        </section>
+                </form>
+            </section>
+        @endcan
     @endif
 
     <section class="stack">
@@ -140,21 +144,23 @@
                             <span class="muted">Started by {{ $thread->author?->name ?? 'User' }} · {{ $thread->created_at?->format('Y-m-d H:i') }}</span>
                         </div>
 
-                        <div class="wb-toolbar">
-                            @if ($thread->isOpen())
-                                <form method="post" action="{{ route('feedback.resolve', $thread) }}">
-                                    @csrf
-                                    @method('patch')
-                                    <button class="button button-secondary">Mark resolved</button>
-                                </form>
-                            @else
-                                <form method="post" action="{{ route('feedback.reopen', $thread) }}">
-                                    @csrf
-                                    @method('patch')
-                                    <button class="button button-secondary">Reopen thread</button>
-                                </form>
-                            @endif
-                        </div>
+                        @can('reviewArtwork', $order)
+                            <div class="wb-toolbar">
+                                @if ($thread->isOpen())
+                                    <form method="post" action="{{ route('feedback.resolve', $thread) }}">
+                                        @csrf
+                                        @method('patch')
+                                        <button class="button button-secondary">Mark resolved</button>
+                                    </form>
+                                @else
+                                    <form method="post" action="{{ route('feedback.reopen', $thread) }}">
+                                        @csrf
+                                        @method('patch')
+                                        <button class="button button-secondary">Reopen thread</button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endcan
                     </div>
 
                     @if (is_array($thread->layout_warnings) && $thread->layout_warnings !== [])
@@ -203,15 +209,17 @@
                         @endforeach
                     </div>
 
-                    <form class="stack" method="post" action="{{ route('feedback.comments.store', $thread) }}">
-                        @csrf
-                        <label>Reply to v{{ $thread->artworkVersion->version }} thread
-                            <textarea name="body" rows="2" maxlength="2000" required placeholder="Add a reply..."></textarea>
-                        </label>
-                        <div>
-                            <button class="button button-secondary">Post reply</button>
-                        </div>
-                    </form>
+                    @can('commentOnFeedback', $order)
+                        <form class="stack" method="post" action="{{ route('feedback.comments.store', $thread) }}">
+                            @csrf
+                            <label>Reply to v{{ $thread->artworkVersion->version }} thread
+                                <textarea name="body" rows="2" maxlength="2000" required placeholder="Add a reply..."></textarea>
+                            </label>
+                            <div>
+                                <button class="button button-secondary">Post reply</button>
+                            </div>
+                        </form>
+                    @endcan
                 </article>
             @endforeach
         @endif

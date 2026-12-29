@@ -20,7 +20,7 @@ A 24-mug order at BDT 280 each costs BDT 6,720. A BDT 20 discount and BDT 50 del
 ## Connections to the other modules
 
 - **Member 1** supplies `quality_checks.production_job_id` and `accepted_qty`. Each row counts newly accepted units. Cancelled jobs do not count. Without QC records the ready quantity is zero.
-- **Member 2** supplies approved order quantities and `order_items.unit_price_snapshot`. Older schemas use the variant price. Missing prices block issuance. An approved or accepted change can supply a signed BDT amount in `order_changes.adjustment` or the JSON field `proposed_change.adjustment`. Quantity edits already reflected in the order should not be billed again.
+- **Member 2** supplies approved order quantities and `order_items.unit_price_snapshot`. Orders without a saved price cannot be invoiced. An approved change can supply a signed BDT amount in the JSON field `proposed_change.adjustment`. Quantity edits already reflected in the order should not be billed again.
 - **Member 4** can call `Invoice::outstandingBalance()` while holding the invoice lock. The balance counts payments for the same invoice and business. If the payment table has a status column, only posted rows count. Otherwise each recorded payment counts.
 
-Run `php vendor/bin/phpunit --filter FulfillmentAndInvoicingTest`. The tests supply minimal tables for missing modules. Verify these field names and replace the fixtures with the team’s own records when the modules are merged.
+Run `php vendor/bin/phpunit --filter FulfillmentAndInvoicingTest`. The tests use the order-change and QC tables. Payment tests use a temporary table until the payment module is available.

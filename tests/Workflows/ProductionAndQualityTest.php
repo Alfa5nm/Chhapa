@@ -230,6 +230,11 @@ class ProductionAndQualityTest extends TestCase
         $this->assertTrue($this->orderItem->hasUnresolvedQualityRejections());
         $this->assertSame(18, $this->orderItem->acceptedProducedQuantity());
 
+        $handover = route('fulfillments.store', $this->order);
+        $delivery = ['order_item_id' => $this->orderItem->id, 'method' => 'delivery'];
+        $this->post($handover, $delivery + ['quantity' => 19])->assertSessionHasErrors('quantity');
+        $this->post($handover, $delivery + ['quantity' => 18])->assertRedirect($handover);
+
         // Complete the corrective reprint job and pass QC on all 6 reprinted units
         $this->actingAs($this->inkProduction)
             ->post(route('production.progress.store', $reprintProductionJob), [
@@ -256,6 +261,8 @@ class ProductionAndQualityTest extends TestCase
         $this->assertSame(QualityCheck::RESOLUTION_RESOLVED, $check->fresh()->resolution_state);
         $this->assertFalse($this->orderItem->hasUnresolvedQualityRejections());
         $this->assertSame(24, $this->orderItem->acceptedProducedQuantity());
+        $this->post($handover, $delivery + ['quantity' => 6])->assertRedirect($handover);
+        $this->assertEquals(24, $this->orderItem->fulfillmentLines()->sum('quantity'));
         $this->assertSame(Order::STATUS_COMPLETED, $this->order->fresh()->status);
     }
 
