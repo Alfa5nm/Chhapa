@@ -61,6 +61,31 @@ class WorkflowAndMachineTest extends TestCase
         $this->assertNull($press->fresh());
     }
 
+    public function test_elapsed_downtime_releases_only_automatically_blocked_machines(): void
+    {
+        $start = now()->startOfHour();
+        $end = $start->copy()->addHour();
+        $this->machine->downtimes()->create([
+            'starts_at' => $start, 'ends_at' => $end, 'reason' => 'Service',
+        ]);
+        $this->travelTo($start->copy()->subMinute());
+        $this->get('/machines/availability')->assertOk()->assertSee('Upcoming');
+
+        $this->travelTo($start);
+        foreach (['/machines', '/scheduling', '/machines/availability'] as $url) {
+            $this->get($url)->assertOk()->assertSee('Scheduled maintenance')->assertSee('In progress');
+        }
+
+        $this->travelTo($end);
+        $this->get('/machines/availability')->assertOk()->assertSee('Completed maintenance (1)')
+            ->assertSee('data-status="Active"', false)->assertDontSee('In progress');
+        $this->assertTrue($this->machine->availableAt($end, $end->copy()->addHour()));
+
+        $this->machine->update(['status' => Machine::STATUS_MAINTENANCE]);
+        $this->get('/machines/availability')->assertSee('Maintenance (manual)');
+        $this->assertFalse($this->machine->availableAt($end, $end->copy()->addHour()));
+    }
+
     public function test_capabilities_and_maintenance_boundaries(): void
     {
         $url = '/machines/'.$this->machine->id;

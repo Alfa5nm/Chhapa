@@ -62,8 +62,8 @@
                     <select name="machine_id" required>
                         <option value="">Choose machine</option>
                         @foreach ($machines as $machine)
-                            <option value="{{ $machine->id }}" @selected(old('machine_id') == $machine->id)>
-                                {{ $machine->name }} [{{ ucfirst($machine->status) }}]
+                            <option data-machine="{{ $machine->id }}" value="{{ $machine->id }}" @selected(old('machine_id') == $machine->id)>
+                                {{ $machine->name }} [{{ $machine->currentStatus() }}]
                                 @if ($machine->capabilities->isNotEmpty())
                                     — {{ $machine->capabilities->map(fn ($c) => $c->method . ($c->max_width && $c->max_height ? ' ≤ ' . (int) $c->max_width . '×' . (int) $c->max_height . ' mm' : ''))->implode(', ') }}
                                 @endif
@@ -76,11 +76,11 @@
                     <input id="sched-quantity" type="number" name="quantity" min="1" value="{{ old('quantity') }}" placeholder="Defaults to item qty">
                 </label>
 
-                <label>Starts at
+                <label>Starts at ({{ config('app.timezone') }})
                     <input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}" required>
                 </label>
 
-                <label>Ends at
+                <label>Ends at ({{ config('app.timezone') }})
                     <input type="datetime-local" name="ends_at" value="{{ old('ends_at') }}" required>
                 </label>
 
@@ -226,7 +226,7 @@
 
 <div class="cards">
     <section class="panel stack">
-        <h2>Machines &amp; downtime</h2>
+        <h2>Machines &amp; downtime · {{ config('app.timezone') }}</h2>
         @if ($machines->isEmpty())
             <p class="muted">No machines configured for {{ $business->name }}.</p>
         @else
@@ -234,7 +234,6 @@
                 <div class="feedback-comment">
                     <div class="wb-side-header">
                         <strong>{{ $machine->name }}</strong>
-                        <span class="status status-{{ $machine->isActive() ? 'passed' : 'failed' }}">{{ ucfirst($machine->status) }}</span>
                     </div>
                     <p class="muted">
                         Capabilities:
@@ -244,13 +243,7 @@
                             {{ $machine->capabilities->map(fn ($c) => $c->method . ($c->max_width && $c->max_height ? ' (max ' . (int) $c->max_width . '×' . (int) $c->max_height . ' mm)' : ''))->implode('; ') }}
                         @endif
                     </p>
-                    @if ($machine->downtimes->isNotEmpty())
-                        <ul class="warning-list">
-                            @foreach ($machine->downtimes as $downtime)
-                                <li>Downtime: {{ $downtime->reason }} ({{ $downtime->starts_at?->format('Y-m-d H:i') }} – {{ $downtime->ends_at?->format('Y-m-d H:i') }})</li>
-                            @endforeach
-                        </ul>
-                    @endif
+                    @include('equipment.downtime')
                 </div>
             @endforeach
         @endif
@@ -273,4 +266,6 @@
         @endif
     </section>
 </div>
+    <script src="{{ asset('js/machine-availability.js') }}" data-url="{{ route('machines.availability') }}"
+            data-now="{{ now()->getTimestampMs() }}" defer></script>
 @endsection

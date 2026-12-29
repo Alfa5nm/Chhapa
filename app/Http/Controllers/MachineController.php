@@ -18,6 +18,13 @@ class MachineController
         ]);
     }
 
+    public function availability(Request $request)
+    {
+        $machines = $request->user()->managedBusiness->machines()->with('downtimes')->get();
+
+        return view('equipment.availability', compact('machines'));
+    }
+
     public function store(MachineRequest $request)
     {
         Machine::create($request->validated() + [

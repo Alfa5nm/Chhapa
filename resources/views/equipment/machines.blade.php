@@ -13,6 +13,7 @@
         <label>Machine name<input name="name" maxlength="100" required></label>
         <button class="button">Register machine</button>
     </form>
+    <p class="muted">Leave the manual status on Active for timed maintenance. Other settings stay in effect until staff change them.</p>
     @foreach ($machines as $machine)
         <section class="panel">
             <div class="page-heading">
@@ -20,7 +21,7 @@
                 <form class="nav-links" method="post" action="{{ route('machines.status', $machine) }}">
                     @csrf
                     @method('PATCH')
-                    <label>Status<select name="status">
+                    <label>Manual status<select name="status">
                             @foreach (App\Models\Machine::STATUSES as $status)
                                 <option value="{{ $status }}" @selected($status === $machine->status)>
                                     {{ ucfirst($status) }}</option>
@@ -53,12 +54,7 @@
                 </form>
             </details>
             <h3>Maintenance calendar · {{ config('app.timezone') }}</h3>
-            @forelse ($machine->downtimes as $window)
-                <p><strong>{{ $window->starts_at->format('d M Y H:i') }} –
-                        {{ $window->ends_at->format('d M Y H:i') }}</strong> · {{ $window->reason }}</p>
-            @empty
-                <p>No scheduled maintenance.</p>
-            @endforelse
+            @include('equipment.downtime')
             <form class="form-grid" method="post" action="{{ route('machines.maintenance', $machine) }}">
                 @csrf
                 <label>Start<input type="datetime-local" name="starts_at" required></label>
@@ -68,4 +64,6 @@
             </form>
         </section>
     @endforeach
+    <script src="{{ asset('js/machine-availability.js') }}" data-url="{{ route('machines.availability') }}"
+            data-now="{{ now()->getTimestampMs() }}" defer></script>
 @endsection

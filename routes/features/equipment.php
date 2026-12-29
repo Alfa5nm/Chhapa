@@ -8,6 +8,7 @@ Route::middleware('can:manage-equipment')->group(function () {
     Route::get('workflows', [WorkflowController::class, 'index'])->name('workflows.index');
     Route::post('workflows/{workflow?}', [WorkflowController::class, 'save'])->name('workflows.save');
     Route::get('machines', [MachineController::class, 'index'])->name('machines.index');
+    Route::get('machines/availability', [MachineController::class, 'availability'])->name('machines.availability');
     Route::post('machines', [MachineController::class, 'store'])->name('machines.store');
     Route::prefix('machines/{machine}')->middleware('can:manage-equipment,machine')->group(function () {
         Route::patch('/', [MachineController::class, 'status'])->name('machines.status');

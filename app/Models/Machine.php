@@ -60,6 +60,22 @@ class Machine extends Model
         return $this->status === self::STATUS_ACTIVE;
     }
 
+    public function currentStatus(): string
+    {
+        if (! $this->isActive()) {
+            return ucfirst($this->status).' (manual)';
+        }
+
+        $now = now();
+        foreach ($this->downtimes as $window) {
+            if ($window->starts_at <= $now && $now < $window->ends_at) {
+                return 'Scheduled maintenance';
+            }
+        }
+
+        return 'Active';
+    }
+
     public function supports(string $method, ?float $widthMm = null, ?float $heightMm = null): bool
     {
         $this->loadMissing('capabilities');
