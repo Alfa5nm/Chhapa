@@ -53,4 +53,14 @@ class PrintingBusiness extends Model
     {
         return $this->hasMany(PurchaseOrder::class)->orderByDesc('id');
     }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class)->orderByDesc('issued_at')->orderByDesc('id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderByDesc('paid_at')->orderByDesc('id');
+    }
 }

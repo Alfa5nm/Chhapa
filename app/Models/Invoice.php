@@ -32,6 +32,27 @@ class Invoice extends Model
         return $this->hasMany(InvoiceLine::class)->orderBy('id');
     }
 
+    public function payments()
+    {
+        return $this->hasMany(Payment::class)->orderByDesc('paid_at')->orderByDesc('id');
+    }
+
+    public function paymentStatus(): string
+    {
+        $paid = $this->paidAmount();
+        $balance = $this->outstandingBalance();
+
+        if ($balance <= 0.0) {
+            return 'paid';
+        }
+
+        if ($paid > 0.0) {
+            return 'partial';
+        }
+
+        return 'unpaid';
+    }
+
     public function total(): float
     {
         $lines = $this->lines()->get();
