@@ -54,6 +54,20 @@ class OrderItem extends Model
         return $this->hasMany(ProductionJob::class)->orderByDesc('id');
     }
 
+    public function acceptedProducedQuantity(): int
+    {
+        return (int) QualityCheck::whereHas('productionJob', fn ($q) => $q->where('order_item_id', $this->id))
+            ->sum('accepted_qty');
+    }
+
+    public function hasUnresolvedQualityRejections(): bool
+    {
+        return QualityCheck::whereHas('productionJob', fn ($q) => $q->where('order_item_id', $this->id))
+            ->where('rejected_qty', '>', 0)
+            ->where('resolution_state', QualityCheck::RESOLUTION_REPRINT_REQUIRED)
+            ->exists();
+    }
+
     /**
      * Verify that the latest ArtworkVersion has an active, non-invalidated approved ProofApproval
      * and did not fail preflight. Approving an older version (e.g. v2) never authorizes v3.
