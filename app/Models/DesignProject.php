@@ -87,4 +87,20 @@ class DesignProject extends Model
 
         return self::CATEGORY_DIMENSIONS[$variant->product?->category] ?? [210.0, 90.0];
     }
+
+    /**
+     * Generate the next chronological "Untitled Design N" title for an owner.
+     */
+    public static function nextUntitledTitle(User $owner): string
+    {
+        $maxIndex = 0;
+
+        foreach (self::where('user_id', $owner->id)->pluck('title') as $existingTitle) {
+            if (preg_match('/\AUntitled Design (\d+)\z/i', trim((string) $existingTitle), $matches)) {
+                $maxIndex = max($maxIndex, (int) $matches[1]);
+            }
+        }
+
+        return 'Untitled Design '.($maxIndex + 1);
+    }
 }

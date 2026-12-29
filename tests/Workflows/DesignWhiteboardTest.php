@@ -195,4 +195,86 @@ class DesignWhiteboardTest extends TestCase
 
         $this->assertSame('Private Design', $project->fresh()->title);
     }
+
+    public function test_untitled_designs_are_named_chronologically_and_strokes_persist(): void
+    {
+        $this->actingAs($this->customer)->post(route('designs.store'), [])->assertRedirect();
+        $this->actingAs($this->customer)->post(route('designs.store'), ['title' => '   '])->assertRedirect();
+        $this->actingAs($this->customer)->post(route('designs.store'), [])->assertRedirect();
+
+        $titles = $this->customer->designProjects()->orderBy('id')->pluck('title')->all();
+        $this->assertSame(['Untitled Design 1', 'Untitled Design 2', 'Untitled Design 3'], $titles);
+
+        $latest = $this->customer->designProjects()->latest('id')->firstOrFail();
+
+        $this->putJson(route('designs.update', $latest), [
+            'title' => '',
+            'elements' => [
+                [
+                    'id' => null,
+                    'kind' => DesignElement::KIND_STROKE,
+                    'x' => 12.5,
+                    'y' => 14.0,
+                    'width' => 45.0,
+                    'height' => 18.0,
+                    'rotation' => 0,
+                    'color' => '#2563EB',
+                    'font_size' => null,
+                    'stroke_width' => 3.5,
+                    'content' => 'brush',
+                    'path_data' => [[12.5, 14.0], [34.0, 22.0], [57.5, 32.0]],
+                ],
+                [
+                    'id' => null,
+                    'kind' => DesignElement::KIND_STROKE,
+                    'x' => 20.0,
+                    'y' => 16.0,
+                    'width' => 12.0,
+                    'height' => 8.0,
+                    'rotation' => 0,
+                    'color' => '#FFFFFF',
+                    'font_size' => null,
+                    'stroke_width' => 6.0,
+                    'content' => 'eraser',
+                    'path_data' => [[20.0, 16.0], [32.0, 24.0]],
+                ],
+                [
+                    'id' => null,
+                    'kind' => DesignElement::KIND_SHAPE,
+                    'x' => 10.0,
+                    'y' => 10.0,
+                    'width' => 50.0,
+                    'height' => 25.0,
+                    'rotation' => 0,
+                    'color' => '#191633',
+                    'font_size' => null,
+                    'stroke_width' => 2.5,
+                    'content' => 'line',
+                    'path_data' => [[10.0, 10.0], [60.0, 35.0]],
+                ],
+            ],
+        ])->assertOk()->assertJsonPath('title', 'Untitled Design 3');
+
+        $reopened = $latest->fresh('elements');
+        $this->assertCount(3, $reopened->elements);
+        $brush = $reopened->elements->firstWhere('content', 'brush');
+        $this->assertSame(3.5, $brush->stroke_width);
+        $this->assertCount(3, $brush->path_data);
+
+        $this->putJson(route('designs.update', $latest), [
+            'title' => 'Untitled Design 3',
+            'elements' => [[
+                'kind' => DesignElement::KIND_STROKE,
+                'x' => 10,
+                'y' => 10,
+                'width' => 10,
+                'height' => 10,
+                'rotation' => 0,
+                'color' => '#191633',
+                'stroke_width' => 2,
+                'content' => 'brush',
+                'path_data' => [],
+            ]],
+        ])->assertStatus(422)->assertJsonValidationErrors(['elements.0.path_data']);
+    }
 }

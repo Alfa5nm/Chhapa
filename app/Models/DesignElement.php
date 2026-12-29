@@ -11,11 +11,13 @@ class DesignElement extends Model
     public const KIND_TEXT = 'text';
     public const KIND_IMAGE = 'image';
     public const KIND_SHAPE = 'shape';
+    public const KIND_STROKE = 'stroke';
 
     public const KINDS = [
         self::KIND_TEXT,
         self::KIND_IMAGE,
         self::KIND_SHAPE,
+        self::KIND_STROKE,
     ];
 
     public const SHAPES = ['rect', 'circle', 'line'];
@@ -31,7 +33,9 @@ class DesignElement extends Model
         'rotation',
         'color',
         'font_size',
+        'stroke_width',
         'content',
+        'path_data',
         'position',
     ];
 
@@ -46,6 +50,8 @@ class DesignElement extends Model
             'height' => 'float',
             'rotation' => 'float',
             'font_size' => 'integer',
+            'stroke_width' => 'float',
+            'path_data' => 'array',
             'position' => 'integer',
         ];
     }

@@ -22,9 +22,9 @@ class SaveDesignRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:120'],
-            'elements' => ['present', 'array', 'max:100'],
-            'elements.*' => ['required', 'array:id,kind,x,y,width,height,rotation,color,font_size,content,design_asset_id,color_palette_id'],
+            'title' => ['nullable', 'string', 'max:120'],
+            'elements' => ['present', 'array', 'max:1000'],
+            'elements.*' => ['required', 'array:id,kind,x,y,width,height,rotation,color,font_size,stroke_width,content,path_data,design_asset_id,color_palette_id'],
             'elements.*.id' => ['nullable', 'integer', 'min:1'],
             'elements.*.kind' => ['required', Rule::in(DesignElement::KINDS)],
             'elements.*.x' => ['required', 'numeric', 'min:-1000', 'max:5000'],
@@ -34,7 +34,11 @@ class SaveDesignRequest extends FormRequest
             'elements.*.rotation' => ['required', 'numeric', 'min:-360', 'max:360'],
             'elements.*.color' => ['required', 'string', 'regex:/\A#[0-9A-Fa-f]{6}\z/'],
             'elements.*.font_size' => ['nullable', 'integer', 'min:6', 'max:200'],
+            'elements.*.stroke_width' => ['nullable', 'numeric', 'min:0.2', 'max:100'],
             'elements.*.content' => ['nullable', 'string', 'max:500'],
+            'elements.*.path_data' => ['nullable', 'array', 'max:10000'],
+            'elements.*.path_data.*' => ['required', 'array', 'size:2'],
+            'elements.*.path_data.*.*' => ['required', 'numeric', 'min:-1000', 'max:5000'],
             'elements.*.design_asset_id' => ['nullable', 'integer', 'min:1'],
             'elements.*.color_palette_id' => ['nullable', 'integer', 'min:1'],
         ];
@@ -75,6 +79,16 @@ class SaveDesignRequest extends FormRequest
                 if (($element['kind'] ?? null) === DesignElement::KIND_SHAPE
                     && !in_array($element['content'] ?? 'rect', DesignElement::SHAPES, true)) {
                     $validator->errors()->add("elements.$index.content", 'Choose a supported shape type.');
+                }
+
+                if (($element['kind'] ?? null) === DesignElement::KIND_STROKE) {
+                    $pathData = $element['path_data'] ?? null;
+                    if (!is_array($pathData) || count($pathData) < 1) {
+                        $validator->errors()->add("elements.$index.path_data", 'Freehand strokes require at least one point.');
+                    }
+                    if (!in_array($element['content'] ?? 'brush', ['brush', 'eraser'], true)) {
+                        $validator->errors()->add("elements.$index.content", 'Unsupported stroke mode.');
+                    }
                 }
             }
         }];

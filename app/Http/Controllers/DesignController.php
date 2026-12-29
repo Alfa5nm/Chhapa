@@ -48,7 +48,9 @@ class DesignController
             ? ProductVariant::with('product')->findOrFail($data['product_variant_id'])
             : null;
 
-        $title = isset($data['title']) && trim($data['title']) !== '' ? trim($data['title']) : null;
+        $title = isset($data['title']) && trim($data['title']) !== ''
+            ? trim($data['title'])
+            : DesignProject::nextUntitledTitle($user);
 
         if ($template !== null) {
             $project = $template->instantiate($user, $title, $variant);
@@ -58,7 +60,7 @@ class DesignController
                 : [210.0, 90.0];
 
             $project = new DesignProject([
-                'title' => $title ?? ($variant !== null ? $variant->product->name.' design' : 'Untitled design'),
+                'title' => $title,
                 'width' => $width,
                 'height' => $height,
             ]);
@@ -96,7 +98,10 @@ class DesignController
 
     public function update(SaveDesignRequest $request, DesignProject $design): RedirectResponse|JsonResponse
     {
-        $title = trim((string) $request->validated('title'));
+        $rawTitle = trim((string) ($request->validated('title') ?? ''));
+        $title = $rawTitle !== ''
+            ? $rawTitle
+            : ($design->title !== '' ? $design->title : DesignProject::nextUntitledTitle($request->user()));
         $elements = $request->validated('elements');
 
         DB::transaction(function () use ($design, $title, $elements): void {
@@ -135,7 +140,9 @@ class DesignController
                 'rotation' => (float) $item['rotation'],
                 'color' => strtoupper((string) $item['color']),
                 'font_size' => isset($item['font_size']) ? (int) $item['font_size'] : null,
+                'stroke_width' => isset($item['stroke_width']) ? (float) $item['stroke_width'] : null,
                 'content' => $item['content'] ?? null,
+                'path_data' => isset($item['path_data']) && is_array($item['path_data']) ? array_values($item['path_data']) : null,
                 'position' => $index,
             ];
 
