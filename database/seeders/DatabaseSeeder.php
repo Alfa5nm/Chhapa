@@ -39,11 +39,16 @@ class DatabaseSeeder extends Seeder
             $inkInventory = $this->demoUser('Ink & Clay Inventory', 'inventory@example.test', $password, $ink, User::ROLE_INVENTORY_STAFF);
             $this->demoUser('Ink & Clay Production', 'production@example.test', $password, $ink, User::ROLE_PRODUCTION_STAFF);
             $this->demoUser('Ink & Clay QC', 'qc@example.test', $password, $ink, User::ROLE_QUALITY_FULFILLMENT);
+            $this->demoUser('Ink & Clay Finance', 'finance@example.test', $password, $ink, User::ROLE_FINANCE_STAFF);
             $this->demoUser('Threadline Admin', 'thread@example.test', $password, $thread, User::ROLE_BUSINESS_ADMIN);
             $this->demoUser('Threadline Sales', 'thread-sales@example.test', $password, $thread, User::ROLE_SALES_STAFF);
             $this->demoUser('Threadline Designer', 'thread-designer@example.test', $password, $thread, User::ROLE_DESIGNER_PREPRESS);
             $threadInventory = $this->demoUser('Threadline Inventory', 'thread-inventory@example.test', $password, $thread, User::ROLE_INVENTORY_STAFF);
+            $this->demoUser('Threadline Production', 'thread-production@example.test', $password, $thread, User::ROLE_PRODUCTION_STAFF);
+            $this->demoUser('Threadline Finance', 'thread-finance@example.test', $password, $thread, User::ROLE_FINANCE_STAFF);
             $this->demoUser('Threadline QC', 'thread-qc@example.test', $password, $thread, User::ROLE_QUALITY_FULFILLMENT);
+            $this->demoUser('Second Customer', 'customer2@example.test', $password, null, User::ROLE_CUSTOMER);
+            $this->demoUser('Platform Admin', 'platform@example.test', $password, null, User::ROLE_PLATFORM_ADMIN);
             $customer = $this->demoUser('Demo Customer', 'customer@example.test', $password, null, User::ROLE_CUSTOMER);
 
             $mug = $this->offering($ink, 'MUG-01', 'Custom ceramic mug', 'Mug', 'published',
