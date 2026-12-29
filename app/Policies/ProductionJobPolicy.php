@@ -33,4 +33,19 @@ class ProductionJobPolicy
     {
         return $this->view($user, $job);
     }
+
+    public function recordProgress(User $user, ProductionJob $job): bool
+    {
+        return $this->view($user, $job);
+    }
+
+    public function consumeMaterials(User $user, ProductionJob $job): bool
+    {
+        return $user->belongsToBusiness($job->printing_business_id)
+            && $user->hasRole(
+                User::ROLE_PRODUCTION_STAFF,
+                User::ROLE_INVENTORY_STAFF,
+                User::ROLE_BUSINESS_ADMIN,
+            );
+    }
 }

@@ -53,6 +53,10 @@
                     @endcan
                     @can('viewAny', App\Models\ProductionJob::class)
                         <a href="{{ route('scheduling.index') }}">Scheduling</a>
+                        <a href="{{ route('production.index') }}">Production</a>
+                    @endcan
+                    @can('viewAny', App\Models\QualityCheck::class)
+                        <a href="{{ route('quality.index') }}">Quality</a>
                     @endcan
                     @can('viewAny', App\Models\PurchaseOrder::class)
                         <a href="{{ route('purchasing.index') }}">Purchasing</a>
