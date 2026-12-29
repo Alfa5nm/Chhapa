@@ -459,6 +459,11 @@ class OrderAndChangeRequestTest extends TestCase
             ->assertOk()
             ->assertSee('Bulk / Business Owner Order')
             ->assertSee('Price for quantity')
+            ->assertSee('choose up to one option per category')
+            ->assertSee('name="spec_choice_0_placement"', false)
+            ->assertSee('name="spec_choice_0_finish"', false)
+            ->assertSee('name="spec_choice_0_color"', false)
+            ->assertSee('name="spec_choice_0_packaging"', false)
             ->assertSee('Full wrap / full bleed')
             ->assertDontSee('Design project (optional)');
 

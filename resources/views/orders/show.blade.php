@@ -18,11 +18,13 @@
             @endif
         </p>
     </div>
-    <div class="wb-toolbar">
-        <a class="button button-secondary" href="{{ route('orders.changes.index', $order) }}">
-            Change requests ({{ $order->changes->count() }})
-        </a>
-    </div>
+    @if ($canRequestChange || $canDecideChange)
+        <div class="wb-toolbar">
+            <a class="button button-secondary" href="{{ route('orders.changes.index', $order) }}">
+                Change requests ({{ $order->changes->count() }})
+            </a>
+        </div>
+    @endif
 </header>
 
 <section class="po-stats" aria-label="Order summary">
@@ -98,18 +100,18 @@
                         Uploaded via Artwork History
                     @endif
                 </dd>
-                <dt>Production readiness</dt>
+                <dt>Prepress &amp; proof status</dt>
                 <dd>
-                    @if ($item->isReadyForProduction())
-                        <span class="status status-approved">Proof & preflight approved</span>
-                    @else
-                        <span class="status status-pending">Awaiting preflight / proof approval</span>
-                    @endif
+                    @php $prepress = $item->prepressSummary(); @endphp
+                    <span class="status status-{{ $prepress['class'] }}">{{ $prepress['label'] }}</span>
                 </dd>
             </dl>
 
             <div class="wb-toolbar">
                 <a class="button button-secondary" href="{{ route('order-items.artwork.index', [$order, $item]) }}">Artwork history</a>
+                @can('reviewArtwork', $order)
+                    <a class="button" href="{{ route('order-items.preflight.show', [$order, $item]) }}">Preflight review</a>
+                @endcan
                 <a class="button button-secondary" href="{{ route('order-items.feedback.index', [$order, $item]) }}">Feedback</a>
                 <a class="button button-secondary" href="{{ route('order-items.proof.show', [$order, $item]) }}">Proof approval</a>
             </div>

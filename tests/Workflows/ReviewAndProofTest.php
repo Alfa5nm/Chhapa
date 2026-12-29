@@ -416,6 +416,62 @@ class ReviewAndProofTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_designer_login_redirect_order_prepress_links_and_prepress_notifications(): void
+    {
+        // Designer login redirects directly to Orders and hides customer-only whiteboard links
+        $this->post('/login', [
+            'email' => $this->inkDesigner->email,
+            'password' => 'local-test-password',
+        ])->assertRedirect(route('orders.index'));
+
+        $this->actingAs($this->inkDesigner)
+            ->get(route('orders.show', $this->order))
+            ->assertOk()
+            ->assertSee('Needs artwork')
+            ->assertSee('Preflight review')
+            ->assertDontSee('My designs')
+            ->assertDontSee('Change requests (');
+
+        // Customer uploads artwork -> designer is notified and status becomes Needs preflight
+        $v1 = $this->uploadOrderItemVersion('v1-notify.png', 'Customer first upload');
+        $this->assertSame(1, $this->inkDesigner->unreadNotifications()->count());
+
+        $this->actingAs($this->inkDesigner)
+            ->get(route('orders.show', $this->order))
+            ->assertOk()
+            ->assertSee('Needs preflight (v1)');
+
+        // Designer passes preflight and sends proof -> customer is notified
+        $this->actingAs($this->inkDesigner)
+            ->post(route('order-items.preflight.store', [$this->order, $this->orderItem, $v1]), [
+                'result' => ArtworkCheck::RESULT_PASSED,
+                'checks' => $this->passingChecksPayload(),
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->inkDesigner)
+            ->post(route('order-items.proof.send', [$this->order, $this->orderItem, $v1]), [
+                'proof_notes' => 'Ready for your review',
+            ])
+            ->assertRedirect();
+
+        $this->assertGreaterThanOrEqual(1, $this->customer->fresh()->unreadNotifications()->count());
+
+        // Customer approves proof -> designer is notified and item shows Approved · Ready for production
+        $beforeDesignerCount = $this->inkDesigner->fresh()->unreadNotifications()->count();
+        $this->actingAs($this->customer)
+            ->post(route('order-items.proof.decide', [$this->order, $this->orderItem, $v1]), [
+                'decision' => ProofApproval::DECISION_APPROVED,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame($beforeDesignerCount + 1, $this->inkDesigner->fresh()->unreadNotifications()->count());
+        $this->actingAs($this->inkDesigner)
+            ->get(route('orders.show', $this->order))
+            ->assertOk()
+            ->assertSee('Approved · Ready for production');
+    }
+
     public function test_customers_get_403_on_prepress_endpoints_and_staff_cannot_approve_proofs(): void
     {
         $v1 = $this->uploadOrderItemVersion('v1-art.png', 'Initial upload');

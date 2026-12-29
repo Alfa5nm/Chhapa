@@ -10,6 +10,7 @@ use App\Models\DesignFeedback;
 use App\Models\FeedbackComment;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Notifications\PrepressActivityNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -112,6 +113,16 @@ class FeedbackController
         }, 3);
 
         $feedback->load(['comments.author', 'artworkVersion']);
+        $orderItem->loadMissing('variant.product');
+
+        PrepressActivityNotification::dispatchForOrderItem(
+            $orderItem,
+            $user,
+            'feedback_posted',
+            sprintf('New feedback on Order #%d (v%d)', $order->id, $version->version),
+            sprintf('%s: %s', $user->name, $body),
+            route('order-items.feedback.index', [$order, $orderItem, 'version_id' => $version->id], false),
+        );
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -148,6 +159,15 @@ class FeedbackController
             'user_id' => $request->user()->id,
             'body' => trim((string) $request->validated('body')),
         ]);
+
+        PrepressActivityNotification::dispatchForOrderItem(
+            $orderItem,
+            $request->user(),
+            'feedback_replied',
+            sprintf('Feedback reply on Order #%d (v%d)', $order->id, $feedback->artworkVersion->version),
+            sprintf('%s: %s', $request->user()->name, $comment->body),
+            route('order-items.feedback.index', [$order, $orderItem, 'version_id' => $feedback->artwork_version_id], false),
+        );
 
         if ($request->expectsJson()) {
             return response()->json([

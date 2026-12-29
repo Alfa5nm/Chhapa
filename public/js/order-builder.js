@@ -23,10 +23,11 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
         return `৳${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
-    function updateRowEstimate(card) {
+    function updateRowEstimate(card, { clampMin = true } = {}) {
         const select = card.querySelector('.order-variant-select');
         const qtyInput = card.querySelector('.order-qty-input');
         const rangeEl = card.querySelector('.order-qty-range');
+        const warningEl = card.querySelector('.order-qty-warning');
         const estEl = card.querySelector('.order-line-estimate');
         const priceEl = card.querySelector('.order-qty-price');
         const unitNoteEl = card.querySelector('.order-qty-unit-note');
@@ -39,11 +40,23 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
             bulkBoosters.hidden = !bulk;
         }
 
+        const clearWarning = () => {
+            if (warningEl) {
+                warningEl.hidden = true;
+                warningEl.textContent = '';
+            }
+        };
+
         if (!variant) {
+            clearWarning();
             if (rangeEl) rangeEl.textContent = bulk ? '(Bulk mode enabled)' : '';
             if (qtyInput) {
                 qtyInput.min = '1';
                 qtyInput.max = bulk ? String(BULK_MAX_QUANTITY) : '';
+                qtyInput.setCustomValidity('');
+                if (qtyInput.value && Number(qtyInput.value) > BULK_MAX_QUANTITY) {
+                    qtyInput.value = String(BULK_MAX_QUANTITY);
+                }
             }
             if (priceEl) priceEl.textContent = '—';
             if (unitNoteEl) unitNoteEl.textContent = 'Select a product option';
@@ -59,11 +72,35 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
                 : `(${variant.min_quantity.toLocaleString()}–${variant.max_quantity.toLocaleString()})`;
         }
 
+        let capped = false;
         if (qtyInput) {
             qtyInput.min = String(variant.min_quantity);
             qtyInput.max = String(effectiveMax);
-            if (!qtyInput.value || Number(qtyInput.value) < variant.min_quantity) {
+
+            const parsed = Number(qtyInput.value);
+            if ((!qtyInput.value || Number.isNaN(parsed) || parsed < variant.min_quantity) && clampMin) {
                 qtyInput.value = String(variant.min_quantity);
+            } else if (!Number.isNaN(parsed) && parsed > effectiveMax) {
+                qtyInput.value = String(effectiveMax);
+                capped = true;
+            }
+
+            const finalQty = Number(qtyInput.value);
+            if (!qtyInput.value || Number.isNaN(finalQty) || finalQty < variant.min_quantity) {
+                qtyInput.setCustomValidity(`Minimum quantity is ${variant.min_quantity.toLocaleString()}.`);
+            } else {
+                qtyInput.setCustomValidity('');
+            }
+        }
+
+        if (warningEl) {
+            if (capped) {
+                warningEl.hidden = false;
+                warningEl.textContent = bulk
+                    ? `Maximum bulk order limit is ${effectiveMax.toLocaleString()} units.`
+                    : `Regular order limit is ${effectiveMax.toLocaleString()} units. Check "Bulk / Business Owner Order" above for larger quantities.`;
+            } else {
+                clearWarning();
             }
         }
 
@@ -84,7 +121,7 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
         return { amount: subtotal, hasQuote: false };
     }
 
-    function updateOrderEstimate() {
+    function updateOrderEstimate(options = { clampMin: true }) {
         if (!totalEstimateEl) return;
         let total = 0;
         let anyQuote = false;
@@ -93,7 +130,7 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
         itemsWrap.querySelectorAll('.order-item-card').forEach((card) => {
             const select = card.querySelector('.order-variant-select');
             if (select?.value) anySelected = true;
-            const res = updateRowEstimate(card);
+            const res = updateRowEstimate(card, options);
             total += res.amount;
             if (res.hasQuote) anyQuote = true;
         });
@@ -132,24 +169,41 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
         updateRowEstimate(card);
     }
 
-    function syncSpecCheckboxesFromInput(card) {
+    function syncSpecRadiosFromInput(card) {
         const input = card.querySelector('.order-specs-input');
         if (!input) return;
         const parts = input.value.split(',').map((part) => part.trim().toLowerCase()).filter(Boolean);
-        card.querySelectorAll('.order-spec-option').forEach((checkbox) => {
-            checkbox.checked = parts.includes(checkbox.value.toLowerCase());
+        const byCategory = new Map();
+        card.querySelectorAll('.order-spec-option').forEach((radio) => {
+            radio.checked = false;
+            const cat = radio.dataset.specCategory || '';
+            if (!byCategory.has(cat)) byCategory.set(cat, []);
+            byCategory.get(cat).push(radio);
+        });
+        byCategory.forEach((radios) => {
+            const match = radios.find((radio) => parts.includes(radio.value.toLowerCase()));
+            if (match) match.checked = true;
         });
     }
 
-    function toggleSpecOptionInInput(card, optionText, checked) {
+    function applyCategorySelectionToInput(card, targetRadio) {
         const input = card.querySelector('.order-specs-input');
         if (!input) return;
-        const parts = input.value.split(',').map((part) => part.trim()).filter(Boolean);
-        const filtered = parts.filter((part) => part.toLowerCase() !== optionText.toLowerCase());
-        if (checked) {
-            filtered.push(optionText);
+        const cat = targetRadio.dataset.specCategory || '';
+        const catValues = new Set(
+            Array.from(card.querySelectorAll(`.order-spec-option[data-spec-category="${cat}"]`))
+                .map((radio) => radio.value.toLowerCase())
+        );
+
+        const parts = input.value
+            .split(',')
+            .map((part) => part.trim())
+            .filter((part) => part !== '' && !catValues.has(part.toLowerCase()));
+
+        if (targetRadio.checked) {
+            parts.push(targetRadio.value);
         }
-        input.value = filtered.join(', ');
+        input.value = parts.join(', ');
     }
 
     function bindCard(card) {
@@ -163,23 +217,34 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
         }
         if (qtyInput && !qtyInput.dataset.bound) {
             qtyInput.dataset.bound = '1';
-            qtyInput.addEventListener('input', () => updateOrderEstimate());
+            qtyInput.addEventListener('input', () => updateOrderEstimate({ clampMin: false }));
+            qtyInput.addEventListener('change', () => updateOrderEstimate({ clampMin: true }));
         }
         if (specsInput && !specsInput.dataset.bound) {
             specsInput.dataset.bound = '1';
-            specsInput.addEventListener('input', () => syncSpecCheckboxesFromInput(card));
+            specsInput.addEventListener('input', () => syncSpecRadiosFromInput(card));
         }
 
-        card.querySelectorAll('.order-spec-option').forEach((checkbox) => {
-            if (!checkbox.dataset.bound) {
-                checkbox.dataset.bound = '1';
-                checkbox.addEventListener('change', () => {
-                    toggleSpecOptionInInput(card, checkbox.value, checkbox.checked);
+        card.querySelectorAll('.order-spec-option').forEach((radio) => {
+            if (!radio.dataset.bound) {
+                radio.dataset.bound = '1';
+                radio.addEventListener('pointerdown', () => {
+                    radio.dataset.wasChecked = radio.checked ? '1' : '0';
+                });
+                radio.addEventListener('change', () => {
+                    applyCategorySelectionToInput(card, radio);
+                });
+                radio.addEventListener('click', () => {
+                    if (radio.dataset.wasChecked === '1') {
+                        radio.checked = false;
+                        radio.dataset.wasChecked = '0';
+                        applyCategorySelectionToInput(card, radio);
+                    }
                 });
             }
         });
 
-        syncSpecCheckboxesFromInput(card);
+        syncSpecRadiosFromInput(card);
         populateVariants(card, true);
     }
 
@@ -191,6 +256,10 @@ if (orderForm && businessSelect && itemsWrap && addItemBtn && itemTemplate) {
             if (legend) legend.textContent = `Item ${index + 1}`;
 
             card.querySelectorAll('[data-field], [name]').forEach((field) => {
+                if (field.classList.contains('order-spec-option')) {
+                    field.name = `spec_choice_${index}_${field.dataset.specCategory || 'general'}`;
+                    return;
+                }
                 const key = field.dataset.field || (field.name.match(/\[([^\]]+)\]$/)?.[1]);
                 if (key) {
                     field.dataset.field = key;

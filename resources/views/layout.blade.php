@@ -39,9 +39,13 @@
                     @can('viewChangeQueue', App\Models\Order::class)
                         <a href="{{ route('order-changes.index') }}">Change requests</a>
                     @endcan
-                    <a href="{{ route('designs.index') }}">My designs</a>
-                    <a href="{{ route('artwork.index') }}">Artwork history</a>
-                    <a href="{{ route('palettes.index') }}">Color palettes</a>
+                    @if (auth()->user()->hasRole(App\Models\User::ROLE_CUSTOMER))
+                        <a href="{{ route('designs.index') }}">My designs</a>
+                        <a href="{{ route('palettes.index') }}">Color palettes</a>
+                    @endif
+                    @if (auth()->user()->hasRole(App\Models\User::ROLE_CUSTOMER, App\Models\User::ROLE_DESIGNER_PREPRESS, App\Models\User::ROLE_BUSINESS_ADMIN))
+                        <a href="{{ route('artwork.index') }}">Artwork history</a>
+                    @endif
                     @can('manage-equipment')
                         <a href="{{ route('workflows.index') }}">Workflows</a>
                         <a href="{{ route('machines.index') }}">Machines</a>

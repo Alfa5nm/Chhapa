@@ -71,6 +71,12 @@
                             @if ($order->is_bulk)
                                 <span class="status status-published">Bulk order</span>
                             @endif
+                            @foreach ($order->items as $item)
+                                @php $prepress = $item->prepressSummary(); @endphp
+                                <div style="margin-top: .25rem;">
+                                    <span class="status status-{{ $prepress['class'] }}">{{ $prepress['label'] }}</span>
+                                </div>
+                            @endforeach
                             @if ($pendingChanges > 0)
                                 <span class="status status-pending">{{ $pendingChanges }} pending change(s)</span>
                             @endif
@@ -78,7 +84,9 @@
                         <td>
                             <div class="wb-toolbar">
                                 <a class="button button-secondary" href="{{ route('orders.show', $order) }}">Details</a>
-                                <a class="button button-secondary" href="{{ route('orders.changes.index', $order) }}">Changes</a>
+                                @if (auth()->user()->can('requestChange', $order) || auth()->user()->can('decideChange', $order))
+                                    <a class="button button-secondary" href="{{ route('orders.changes.index', $order) }}">Changes</a>
+                                @endif
                             </div>
                         </td>
                     </tr>

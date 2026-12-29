@@ -42,7 +42,8 @@
 
     $specOptionGroups = [
         'Placement' => ['Full wrap / full bleed', 'Front center print', 'Double-sided print', 'Borderless edge-to-edge'],
-        'Finish' => ['Glossy UV coat', 'Matte lamination', 'Scratch-resistant seal', 'Exact brand color match'],
+        'Finish' => ['Glossy UV coat', 'Matte lamination', 'Scratch-resistant seal'],
+        'Color' => ['Standard CMYK print', 'Exact brand color match', 'High-contrast monochrome'],
         'Packaging' => ['Individual gift box', 'Rolled in protective tube', 'Flat stack & shrink-wrap', 'Bulk carton packed'],
     ];
 @endphp
@@ -116,6 +117,7 @@
                         <span class="muted order-qty-unit-note">Select a product option</span>
                     </div>
                 </div>
+                <p class="error order-qty-warning" role="status" hidden></p>
 
                 <div class="order-qty-actions">
                     <span class="muted">Quick qty:</span>
@@ -149,14 +151,19 @@
                 </div>
 
                 <div class="order-spec-options stack">
-                    <span class="order-spec-heading">Item specifications (pick options or add custom instructions)</span>
+                    <span class="order-spec-heading">Item specifications (choose up to one option per category, or add custom instructions)</span>
                     @foreach ($specOptionGroups as $groupLabel => $options)
+                        @php $groupSlug = \Illuminate\Support\Str::slug($groupLabel); @endphp
                         <div class="order-spec-group">
                             <span class="muted order-spec-group-label">{{ $groupLabel }}:</span>
                             <div class="order-spec-chips">
                                 @foreach ($options as $option)
                                     <label class="order-spec-chip">
-                                        <input type="checkbox" class="order-spec-option" value="{{ $option }}">
+                                        <input type="radio"
+                                            class="order-spec-option"
+                                            name="spec_choice_0_{{ $groupSlug }}"
+                                            data-spec-category="{{ $groupSlug }}"
+                                            value="{{ $option }}">
                                         <span>{{ $option }}</span>
                                     </label>
                                 @endforeach
@@ -205,6 +212,7 @@
                 <span class="muted order-qty-unit-note">Select a product option</span>
             </div>
         </div>
+        <p class="error order-qty-warning" role="status" hidden></p>
 
         <div class="order-qty-actions">
             <span class="muted">Quick qty:</span>
@@ -238,14 +246,19 @@
         </div>
 
         <div class="order-spec-options stack">
-            <span class="order-spec-heading">Item specifications (pick options or add custom instructions)</span>
+            <span class="order-spec-heading">Item specifications (choose up to one option per category, or add custom instructions)</span>
             @foreach ($specOptionGroups as $groupLabel => $options)
+                @php $groupSlug = \Illuminate\Support\Str::slug($groupLabel); @endphp
                 <div class="order-spec-group">
                     <span class="muted order-spec-group-label">{{ $groupLabel }}:</span>
                     <div class="order-spec-chips">
                         @foreach ($options as $option)
                             <label class="order-spec-chip">
-                                <input type="checkbox" class="order-spec-option" value="{{ $option }}">
+                                <input type="radio"
+                                    class="order-spec-option"
+                                    name="spec_choice_tpl_{{ $groupSlug }}"
+                                    data-spec-category="{{ $groupSlug }}"
+                                    value="{{ $option }}">
                                 <span>{{ $option }}</span>
                             </label>
                         @endforeach

@@ -111,6 +111,44 @@ class OrderItem extends Model
     }
 
     /**
+     * @return array{label: string, class: string}
+     */
+    public function prepressSummary(): array
+    {
+        $latest = $this->latestArtworkVersion;
+        if ($latest === null && ! $this->relationLoaded('latestArtworkVersion')) {
+            $latest = $this->latestArtworkVersion()->first();
+        }
+
+        if ($latest === null) {
+            return ['label' => 'Needs artwork', 'class' => 'pending'];
+        }
+
+        if ($latest->hasFailedPreflight()) {
+            return ['label' => 'Preflight failed (v'.$latest->version.')', 'class' => 'rejected'];
+        }
+
+        if (! $latest->hasPassedPreflight()) {
+            return ['label' => 'Needs preflight (v'.$latest->version.')', 'class' => 'pending'];
+        }
+
+        $proof = $latest->proofForOrderItem($this);
+        if ($proof === null || $proof->isInvalidated()) {
+            return ['label' => 'Ready to send proof (v'.$latest->version.')', 'class' => 'warning'];
+        }
+
+        if ($proof->decision === ProofApproval::DECISION_REJECTED) {
+            return ['label' => 'Proof changes requested (v'.$latest->version.')', 'class' => 'rejected'];
+        }
+
+        if ($proof->decision === ProofApproval::DECISION_APPROVED) {
+            return ['label' => 'Approved · Ready for production', 'class' => 'approved'];
+        }
+
+        return ['label' => 'Awaiting customer proof (v'.$latest->version.')', 'class' => 'warning'];
+    }
+
+    /**
      * @return array{0: float, 1: float}|null
      */
     public function printableDimensionsMm(): ?array

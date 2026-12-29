@@ -10,6 +10,7 @@ use App\Models\DesignElement;
 use App\Models\DesignProject;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Notifications\PrepressActivityNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -186,6 +187,19 @@ class ArtworkController
 
         $version = $this->persistVersion($request, $design, $orderItem);
 
+        if ($orderItem !== null) {
+            $orderItem->loadMissing('variant.product', 'order');
+            $isCustomer = $request->user()->id === $orderItem->order->user_id;
+            PrepressActivityNotification::dispatchForOrderItem(
+                $orderItem,
+                $request->user(),
+                'artwork_uploaded',
+                sprintf('Artwork v%d uploaded on Order #%d', $version->version, $orderItem->order_id),
+                sprintf('%s uploaded %s for %s.', $request->user()->name, $version->original_name ?? 'artwork', $orderItem->variant?->product?->name ?? 'item'),
+                route($isCustomer ? 'order-items.preflight.show' : 'order-items.artwork.index', [$orderItem->order_id, $orderItem->id], false),
+            );
+        }
+
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Saved Artwork Version v'.$version->version.'.',
@@ -220,6 +234,17 @@ class ArtworkController
         }
 
         $version = $this->persistVersion($request, $project, $orderItem);
+
+        $orderItem->loadMissing('variant.product', 'order');
+        $isCustomer = $request->user()->id === $order->user_id;
+        PrepressActivityNotification::dispatchForOrderItem(
+            $orderItem,
+            $request->user(),
+            'artwork_uploaded',
+            sprintf('Artwork v%d uploaded on Order #%d', $version->version, $order->id),
+            sprintf('%s uploaded %s for %s.', $request->user()->name, $version->original_name ?? 'artwork', $orderItem->variant?->product?->name ?? 'item'),
+            route($isCustomer ? 'order-items.preflight.show' : 'order-items.artwork.index', [$order, $orderItem], false),
+        );
 
         if ($request->expectsJson()) {
             return response()->json([

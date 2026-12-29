@@ -23,6 +23,8 @@ class OrderController
             'customer',
             'business',
             'items.variant.product',
+            'items.latestArtworkVersion.latestCheck',
+            'items.latestArtworkVersion.proofApprovals',
             'changes',
         ])->orderByDesc('id');
 
@@ -123,6 +125,8 @@ class OrderController
             'items.variant.product',
             'items.designProject',
             'items.artworkVersion',
+            'items.latestArtworkVersion.latestCheck',
+            'items.latestArtworkVersion.proofApprovals',
             'items.productionJobs.schedules.machine',
             'items.materialReservations.material',
             'changes.requester',

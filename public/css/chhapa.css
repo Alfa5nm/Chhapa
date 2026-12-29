@@ -377,7 +377,8 @@ thead {
 .order-spec-group-label { font-size: .84rem; font-weight: 600; }
 .order-spec-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
 .order-spec-chip { display: inline-flex; align-items: center; gap: .38rem; padding: .3rem .65rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font-weight: 500; font-size: .87rem; cursor: pointer; }
-.order-spec-chip input[type='checkbox'] { width: auto; margin: 0; }
+.order-spec-chip input[type='checkbox'],
+.order-spec-chip input[type='radio'] { width: auto; margin: 0; }
 .order-spec-chip:has(input:checked) { border-color: var(--accent); background: #f1edff; color: var(--accent); font-weight: 600; }
 .notif-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .35rem; margin-left: .25rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .78rem; font-weight: 700; }
 .notif-banner { border: 1px solid #c9bcf9; border-radius: .65rem; padding: .85rem 1rem; margin-bottom: 1.25rem; background: #f6f3ff; }

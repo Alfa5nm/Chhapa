@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,10 +28,23 @@ class SessionController
         }
 
         $request->session()->regenerate();
+        $user = $request->user();
 
-        return $request->user()->isBusinessAdmin()
-            ? redirect()->intended(route('workspace.index'))
-            : to_route('catalogue.index');
+        if ($user->isBusinessAdmin()) {
+            return redirect()->intended(route('workspace.index'));
+        }
+
+        $defaultRoute = match ($user->role) {
+            User::ROLE_DESIGNER_PREPRESS => route('orders.index'),
+            User::ROLE_SALES_STAFF => route('order-changes.index'),
+            User::ROLE_INVENTORY_STAFF => route('inventory.index'),
+            User::ROLE_PRODUCTION_STAFF => route('scheduling.index'),
+            default => route('catalogue.index'),
+        };
+
+        return $user->role === User::ROLE_CUSTOMER
+            ? to_route('catalogue.index')
+            : redirect()->intended($defaultRoute);
     }
 
     public function destroy(Request $request): RedirectResponse

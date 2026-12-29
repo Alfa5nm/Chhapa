@@ -8,6 +8,7 @@ use App\Models\ArtworkVersion;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProofApproval;
+use App\Notifications\PrepressActivityNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -102,6 +103,15 @@ class ProofController
             );
         }, 3);
 
+        PrepressActivityNotification::dispatchForOrderItem(
+            $orderItem,
+            $request->user(),
+            'proof_sent',
+            sprintf('Proof ready for review on Order #%d (v%d)', $order->id, $version->version),
+            sprintf('%s sent Artwork v%d proof for your approval%s', $request->user()->name, $version->version, $notes !== null ? ': '.$notes : '.'),
+            route('order-items.proof.show', [$order, $orderItem], false),
+        );
+
         if ($request->expectsJson()) {
             return response()->json([
                 'message' => 'Proof sent for Artwork Version v'.$version->version.'.',
@@ -161,6 +171,27 @@ class ProofController
             $proof->reject($user, $notes);
             $notice = 'Requested changes on Artwork Version v'.$version->version.'. Please revise your design and upload a new version.';
         }
+
+        PrepressActivityNotification::dispatchForOrderItem(
+            $orderItem,
+            $user,
+            $decision === ProofApproval::DECISION_APPROVED ? 'proof_approved' : 'proof_rejected',
+            sprintf(
+                'Proof %s on Order #%d (v%d)',
+                $decision === ProofApproval::DECISION_APPROVED ? 'approved' : 'rejected',
+                $order->id,
+                $version->version
+            ),
+            sprintf(
+                '%s %s Artwork v%d proof%s',
+                $user->name,
+                $decision === ProofApproval::DECISION_APPROVED ? 'approved' : 'requested changes on',
+                $version->version,
+                $notes !== null ? ' — '.$notes : '.'
+            ),
+            route('order-items.proof.show', [$order, $orderItem], false),
+            $decision,
+        );
 
         if ($request->expectsJson()) {
             return response()->json([
