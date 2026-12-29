@@ -45,6 +45,12 @@
                     @can('access-dispatch')
                         <a href="{{ route('dispatch.index') }}">Handovers &amp; invoices</a>
                     @endcan
+                    @can('view-payment-ledger')
+                        <a href="{{ route('payments.index') }}">Payments</a>
+                    @endcan
+                    @can('view-business-reports')
+                        <a href="{{ route('reports.index') }}">Reports</a>
+                    @endcan
                     @can('manage-equipment')
                         <a href="{{ route('workflows.index') }}">Workflows</a>
                         <a href="{{ route('machines.index') }}">Machines</a>

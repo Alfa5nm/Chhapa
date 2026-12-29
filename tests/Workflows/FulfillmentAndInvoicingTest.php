@@ -130,8 +130,14 @@ class FulfillmentAndInvoicingTest extends TestCase
 
         foreach (['posted', 'pending'] as $status) {
             DB::table('payments')->insert([
-                'invoice_id' => $invoice->id, 'printing_business_id' => $invoice->printing_business_id,
-                'amount' => 50, 'status' => $status,
+                'invoice_id' => $invoice->id,
+                'printing_business_id' => $invoice->printing_business_id,
+                'recorded_by_id' => $this->finance->id,
+                'amount' => 50,
+                'method' => 'cash',
+                'reference' => 'FIXTURE-'.strtoupper($status),
+                'status' => $status,
+                'paid_at' => now(),
             ]);
         }
         $this->assertSame(250.0, $invoice->outstandingBalance());
