@@ -39,6 +39,8 @@ class ProductionJob extends Model
         'quantity',
         'state',
         'notes',
+        'material_consumed_at',
+        'material_consumed_by_id',
     ];
 
     protected function casts(): array
@@ -48,6 +50,8 @@ class ProductionJob extends Model
             'order_item_id' => 'integer',
             'workflow_template_id' => 'integer',
             'quantity' => 'integer',
+            'material_consumed_at' => 'datetime',
+            'material_consumed_by_id' => 'integer',
         ];
     }
 
@@ -81,6 +85,41 @@ class ProductionJob extends Model
         return $this->hasMany(MaterialReservation::class)->orderByDesc('id');
     }
 
+    public function progressRecords(): HasMany
+    {
+        return $this->hasMany(JobProgress::class)->orderBy('recorded_at')->orderBy('id');
+    }
+
+    public function qualityChecks(): HasMany
+    {
+        return $this->hasMany(QualityCheck::class)->orderByDesc('inspected_at')->orderByDesc('id');
+    }
+
+    public function latestQualityCheck(): HasOne
+    {
+        return $this->hasOne(QualityCheck::class)->latestOfMany('id');
+    }
+
+    public function reprintRecord(): HasOne
+    {
+        return $this->hasOne(ReprintJob::class, 'production_job_id');
+    }
+
+    public function childReprints(): HasMany
+    {
+        return $this->hasMany(ReprintJob::class, 'original_job_id')->orderBy('id');
+    }
+
+    public function consumptionMovements(): HasMany
+    {
+        return $this->hasMany(InventoryMovement::class, 'production_job_id')->orderByDesc('occurred_at');
+    }
+
+    public function consumedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'material_consumed_by_id');
+    }
+
     public function isCancelled(): bool
     {
         return $this->state === self::STATE_CANCELLED;
@@ -89,6 +128,49 @@ class ProductionJob extends Model
     public function isCompleted(): bool
     {
         return $this->state === self::STATE_COMPLETED;
+    }
+
+    public function isReprint(): bool
+    {
+        return $this->reprintRecord()->exists();
+    }
+
+    public function hasRecordedConsumption(): bool
+    {
+        return $this->material_consumed_at !== null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function completedStepIds(): array
+    {
+        return $this->progressRecords()
+            ->where('state', JobProgress::STATE_COMPLETED)
+            ->pluck('workflow_step_id')
+            ->unique()
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    public function allRequiredStepsCompleted(): bool
+    {
+        if ($this->workflowTemplate === null) {
+            return false;
+        }
+
+        $completedIds = $this->completedStepIds();
+
+        return $this->workflowTemplate->steps()
+            ->where('required', true)
+            ->when($completedIds !== [], fn ($q) => $q->whereNotIn('id', $completedIds))
+            ->doesntExist();
+    }
+
+    public function acceptedQuantity(): int
+    {
+        return (int) $this->qualityChecks()->sum('accepted_qty');
     }
 
     public function canTransitionTo(string $targetState): bool
@@ -111,6 +193,15 @@ class ProductionJob extends Model
                     $this->id,
                     $this->state,
                     $targetState
+                ),
+            ]);
+        }
+
+        if ($targetState === self::STATE_COMPLETED && !$this->allRequiredStepsCompleted()) {
+            throw ValidationException::withMessages([
+                'state' => sprintf(
+                    'Cannot mark job #%d complete before all required workflow steps are finished.',
+                    $this->id
                 ),
             ]);
         }

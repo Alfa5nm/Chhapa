@@ -37,8 +37,10 @@ class DatabaseSeeder extends Seeder
             $this->demoUser('Ink & Clay Designer', 'designer@example.test', $password, $ink, User::ROLE_DESIGNER_PREPRESS);
             $inkInventory = $this->demoUser('Ink & Clay Inventory', 'inventory@example.test', $password, $ink, User::ROLE_INVENTORY_STAFF);
             $this->demoUser('Ink & Clay Production', 'production@example.test', $password, $ink, User::ROLE_PRODUCTION_STAFF);
+            $this->demoUser('Ink & Clay QC', 'qc@example.test', $password, $ink, User::ROLE_QUALITY_FULFILLMENT);
             $this->demoUser('Threadline Admin', 'thread@example.test', $password, $thread, User::ROLE_BUSINESS_ADMIN);
             $threadInventory = $this->demoUser('Threadline Inventory', 'thread-inventory@example.test', $password, $thread, User::ROLE_INVENTORY_STAFF);
+            $this->demoUser('Threadline QC', 'thread-qc@example.test', $password, $thread, User::ROLE_QUALITY_FULFILLMENT);
             $customer = $this->demoUser('Demo Customer', 'customer@example.test', $password, null, User::ROLE_CUSTOMER);
 
             $mug = $this->offering($ink, 'MUG-01', 'Custom ceramic mug', 'Mug', 'published',
