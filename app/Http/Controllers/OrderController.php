@@ -87,7 +87,7 @@ class OrderController
 
             foreach ($data['items'] as $row) {
                 $variant = $variants->get((int) $row['product_variant_id']);
-                $order->items()->create([
+                $item = $order->items()->create([
                     'product_variant_id' => $variant->id,
                     'design_project_id' => isset($row['design_project_id']) && $row['design_project_id'] !== ''
                         ? (int) $row['design_project_id']
@@ -102,6 +102,7 @@ class OrderController
                         : null,
                     'due_date' => $row['due_date'] ?? null,
                 ]);
+                $item->attachSelectedArtwork();
             }
 
             $order->submit();
@@ -122,7 +123,7 @@ class OrderController
             'business',
             'items.variant.product',
             'items.designProject',
-            'items.artworkVersion',
+            'items.latestArtworkVersion',
             'items.productionJobs.schedules.machine',
             'items.materialReservations.material',
             'changes.requester',

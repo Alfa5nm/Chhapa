@@ -243,6 +243,9 @@ class OrderChange extends Model
 
                 if ($artworkChanged) {
                     $item->save();
+                    if ($item->wasChanged('artwork_version_id')) {
+                        $item->attachSelectedArtwork();
+                    }
                     ProofApproval::where('order_item_id', $item->id)
                         ->when($item->artwork_version_id !== null, fn ($q) => $q->where('artwork_version_id', '!=', $item->artwork_version_id))
                         ->whereNull('invalidated_at')

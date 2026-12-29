@@ -32,6 +32,35 @@ class OrderItem extends Model
         ];
     }
 
+    public function attachSelectedArtwork(): void
+    {
+        if (! $this->artwork_version_id) {
+            return;
+        }
+
+        $source = ArtworkVersion::findOrFail($this->artwork_version_id);
+        if ($source->order_item_id === $this->id && $source->isLatestForOrderItem()) {
+            return;
+        }
+
+        // Reuse the immutable file, but give each order item its own review history.
+        $copy = ArtworkVersion::createRevision(
+            snapshotPath: $source->snapshot_path,
+            orderItem: $this,
+            uploader: $source->uploader,
+            originalName: $source->original_name,
+            mimeType: $source->mime_type,
+            fileSize: $source->file_size,
+            notes: $source->notes,
+        );
+
+        $area = $this->variant->productTemplate?->printableArea;
+        $placement = $area ? $source->placementFor($area) : null;
+        if ($placement) {
+            $copy->mockupConfigurations()->save($placement->replicate());
+        }
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

@@ -141,7 +141,7 @@
                             <option value="">None / upload after order</option>
                             @foreach ($artworkVersions as $version)
                                 <option value="{{ $version->id }}" @selected(old('items.0.artwork_version_id') == $version->id)>
-                                    v{{ $version->version }} — {{ $version->original_name ?? 'snapshot.png' }}
+                                    {{ $version->order_item_id ? 'Order item #'.$version->order_item_id : 'Design #'.$version->design_project_id }} · v{{ $version->version }} — {{ $version->original_name ?? 'snapshot.png' }}
                                 </option>
                             @endforeach
                         </select>
@@ -230,7 +230,7 @@
                     <option value="">None / upload after order</option>
                     @foreach ($artworkVersions as $version)
                         <option value="{{ $version->id }}">
-                            v{{ $version->version }} — {{ $version->original_name ?? 'snapshot.png' }}
+                            {{ $version->order_item_id ? 'Order item #'.$version->order_item_id : 'Design #'.$version->design_project_id }} · v{{ $version->version }} — {{ $version->original_name ?? 'snapshot.png' }}
                         </option>
                     @endforeach
                 </select>

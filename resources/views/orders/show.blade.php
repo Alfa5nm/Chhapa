@@ -92,10 +92,10 @@
                 </dd>
                 <dt>Artwork version</dt>
                 <dd>
-                    @if ($item->artworkVersion)
-                        v{{ $item->artworkVersion->version }} ({{ $item->artworkVersion->original_name ?? 'snapshot.png' }})
+                    @if ($item->latestArtworkVersion)
+                        v{{ $item->latestArtworkVersion->version }} ({{ $item->latestArtworkVersion->original_name ?? 'snapshot.png' }})
                     @else
-                        Uploaded via Artwork History
+                        No artwork submitted for review yet
                     @endif
                 </dd>
                 <dt>Production readiness</dt>

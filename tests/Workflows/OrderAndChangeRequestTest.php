@@ -139,6 +139,13 @@ class OrderAndChangeRequestTest extends TestCase
             fileSize: 2048,
         );
 
+        $area = $this->mugVariant->productTemplate()->create(['product_type' => 'mug'])
+            ->printableArea()->create(['surface_name' => 'Wrap', 'width' => 210, 'height' => 90]);
+        $placement = $version->mockupConfigurations()->create([
+            'printable_area_id' => $area->id, 'x' => 105, 'y' => 45, 'scale' => 0.5,
+            'rotation' => 0, 'print_width' => 105, 'print_height' => 45,
+        ]);
+
         $mugDue = now()->addDays(5)->format('Y-m-d');
         $posterDue = now()->addDays(8)->format('Y-m-d');
 
@@ -184,6 +191,16 @@ class OrderAndChangeRequestTest extends TestCase
         $this->assertSame(280.0, $mugItem->unit_price_snapshot);
         $this->assertSame($project->id, $mugItem->design_project_id);
         $this->assertSame($version->id, $mugItem->artwork_version_id);
+        $review = $mugItem->latestArtworkVersion()->firstOrFail();
+        $this->assertSame($version->snapshot_path, $review->snapshot_path);
+        $this->assertNotSame($version->id, $review->id);
+        $this->assertNull($version->fresh()->order_item_id);
+        $this->assertSame(105.0, $review->placementFor($area)->print_width);
+        $placement->update(['print_width' => 130]);
+        $this->assertSame(105.0, $review->fresh()->placementFor($area)->print_width);
+        $this->actingAs($this->inkDesigner)->get(route('mockups.show', $review))->assertOk();
+        $this->actingAs($this->threadAdmin)->get(route('mockups.show', $review))->assertForbidden();
+        $this->actingAs($this->customer);
         $this->assertSame('Full wrap gloss', $mugItem->specifications);
         $this->assertSame($mugDue, $mugItem->due_date->format('Y-m-d'));
 
