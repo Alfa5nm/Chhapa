@@ -134,4 +134,34 @@ class WorkflowAndMachineTest extends TestCase
         $this->get('/machines')->assertForbidden();
         $this->get('/workflows')->assertForbidden();
     }
+
+    public function test_step_names_must_be_unique_even_with_different_capitalization(): void
+    {
+        $this->payload['steps'][1]['name'] = 'PRINT';
+        $this->post('/workflows', $this->payload)->assertSessionHasErrors('steps.1.name');
+        $this->assertDatabaseCount('workflow_templates', 0);
+    }
+
+    public function test_dhaka_maintenance_can_only_be_changed_before_it_begins(): void
+    {
+        $this->travelTo(now()->setDate(2027, 1, 5)->startOfDay());
+        $url = "/machines/{$this->machine->id}/maintenance";
+        $data = [
+            'timezone' => 'Asia/Dhaka', 'reason' => 'Service',
+            'starts_at' => '2027-01-05T19:00', 'ends_at' => '2027-01-05T21:00',
+        ];
+        $this->post($url, $data)->assertSessionHasNoErrors();
+        $window = $this->machine->downtimes()->sole();
+        $this->assertSame('13:00', $window->starts_at->format('H:i'));
+        $this->get('/machines')->assertOk()->assertSee('has-maintenance');
+        $this->post($url, $data)->assertSessionHasErrors('starts_at');
+        $this->patch("$url/$window->id", ['reason' => 'Repairs'] + $data)->assertSessionHasNoErrors();
+        $this->assertSame('Repairs', $window->fresh()->reason);
+        $this->travelTo($window->starts_at);
+        $this->assertTrue($this->machine->nextOpening()->equalTo($window->ends_at));
+        $this->delete("$url/$window->id")->assertSessionHasErrors('starts_at');
+        $this->travelTo($window->ends_at);
+        $this->patch("$url/$window->id", $data)->assertSessionHasErrors('starts_at');
+        $this->assertSame('Active', $this->machine->currentStatus());
+    }
 }

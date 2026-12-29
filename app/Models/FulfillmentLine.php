@@ -23,13 +23,13 @@ class FulfillmentLine extends Model
         return max(0, $item->quantity - $item->fulfillmentLines->sum('quantity'));
     }
 
-    public static function readyQuantity(OrderItem $item): int
+    public static function readyQuantity(OrderItem $item, ?int $accepted = null): int
     {
         if (! $item->order->isApprovedForDispatch()) {
             return 0;
         }
 
-        $limit = min($item->quantity, $item->acceptedProducedQuantity());
+        $limit = min($item->quantity, $accepted ?? $item->acceptedProducedQuantity());
 
         return max(0, $limit - $item->fulfillmentLines->sum('quantity'));
     }

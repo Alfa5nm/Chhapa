@@ -33,7 +33,7 @@ class WorkflowRequest extends FormRequest
                 Rule::unique('workflow_templates')->where('product_id', $product?->id)->ignore($workflow?->id)],
             'steps' => ['required', 'array', 'min:1', 'max:'.WorkflowTemplate::MAX_STEPS],
             'steps.*.id' => ['nullable', 'integer', 'distinct', Rule::in($stepIds)],
-            'steps.*.name' => ['required', 'string', 'max:100'],
+            'steps.*.name' => ['required', 'string', 'distinct:ignore_case', 'max:100'],
             'steps.*.required' => ['sometimes', 'boolean'],
         ];
     }

@@ -18,12 +18,17 @@ class InvoiceController
             $order->load('items.variant.product');
         }
 
+        $total = $invoice?->total() ?? 0;
+        $paid = $invoice?->paidAmount() ?? 0;
+        $balance = round($total - $paid, 2);
+
         return view('dispatch.invoice', [
             'order' => $order,
             'invoice' => $invoice,
-            'total' => $invoice?->total(),
-            'paid' => $invoice?->paidAmount(),
-            'balance' => $invoice?->outstandingBalance(),
+            'total' => $total,
+            'paid' => $paid,
+            'balance' => $balance,
+            'status' => $balance <= 0 ? 'Paid' : ($paid > 0 ? 'Partially paid' : 'Unpaid'),
         ]);
     }
 
@@ -37,7 +42,7 @@ class InvoiceController
     public function adjust(InvoiceAdjustmentRequest $request, Order $order)
     {
         $invoice = $order->invoice()->firstOrFail();
-        $invoice->adjust($request->user(), $request->validated('amount'), $request->validated('reason'));
+        $invoice->adjust($request->user(), $request->signedAmount(), $request->validated('reason'));
 
         return to_route('invoices.show', $order)->with('success', 'Adjustment recorded.');
     }

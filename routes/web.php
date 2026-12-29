@@ -33,6 +33,7 @@ Route::pattern('payment', '[0-9]+');
 
 Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function () {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
+    Route::patch('workspace/{product}/status', [WorkspaceController::class, 'status'])->name('workspace.status');
     Route::resource('workspace', WorkspaceController::class)
         ->parameters(['workspace' => 'product'])
         ->except('destroy');

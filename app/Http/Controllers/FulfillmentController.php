@@ -30,10 +30,13 @@ class FulfillmentController
         $items = [];
         foreach ($order->items as $item) {
             $item->setRelation('order', $order);
+            $accepted = $item->acceptedProducedQuantity();
             $items[] = [
+                'accepted' => $accepted,
                 'item' => $item,
+                'delivered' => $item->fulfillmentLines->sum('quantity'),
                 'remaining' => FulfillmentLine::remainingQuantity($item),
-                'ready' => FulfillmentLine::readyQuantity($item),
+                'ready' => FulfillmentLine::readyQuantity($item, $accepted),
             ];
         }
 

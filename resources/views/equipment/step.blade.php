@@ -1,8 +1,9 @@
-<li>
+<li draggable="true">
     <div class="nav-links">
         @if (isset($step['id']))
             <input type="hidden" data-field="id" value="{{ $step['id'] }}">
         @endif
+        <span aria-hidden="true" style="cursor: grab">⠿</span>
         <label>Step<input required maxlength="100" data-field="name"
                 value="{{ $step['name'] ?? '' }}"></label>
         <label>Required<input type="checkbox" data-field="required" value="1"

@@ -22,11 +22,16 @@
                 value="{{ $displayValue($variant['printable_area'] ?? '') }}"
                 placeholder="e.g. 210 × 90 mm" maxlength="160" data-key="printable_area"
                 required></label>
+        <div class="nav-links" data-dimensions hidden>
+            <label>Width (mm)<input type="number" min="10" max="999999" step=".001" data-width></label>
+            <label>Height (mm)<input type="number" min="10" max="999999" step=".001" data-height></label>
+        </div>
         <label>Indicative unit price (BDT)
             <input type="number" step="0.01" name="variants[{{ $index }}][unit_price]"
                 value="{{ $displayValue($variant['unit_price'] ?? '') }}"
                 placeholder="Leave blank for quotation" data-key="unit_price">
         </label>
     </div>
-    <button type="button" class="text-button remove-variant">Remove variant</button>
+    <button type="button" class="text-button" data-copy>Duplicate variant</button>
+    <button type="button" class="text-button remove-variant" >Remove variant</button>
 </fieldset>

@@ -69,3 +69,36 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.fabric { width: 2rem; height: 2rem; border: 1px solid #777; border-radius: 50%; cursor: pointer; }
+.fabric[aria-pressed=true] { outline: 2px solid #5536ce; outline-offset: 3px; }
+[data-selection] {
+    position: absolute;
+    border: 1px solid #6249dc;
+    box-shadow: 0 0 0 1px white;
+    transform: translate(-50%, -50%) rotate(var(--angle));
+    touch-action: none;
+    cursor: move;
+}
+[data-handle] {
+    position: absolute;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: #472dbe;
+    color: white;
+    border: 2px solid white;
+    font-size: 18px;
+    line-height: 1;
+}
+[data-handle=resize] { bottom: -11px; right: -11px; cursor: nwse-resize; }
+[data-handle=rotate] { top: -12px; left: calc(50% - 14px); cursor: grab; }
+.print-surface:has([data-selection]) { margin-block: 1.25rem; }
+#mockup details summary { cursor: pointer; font-weight: bold; }
+#mockup .nav-links { flex-wrap: wrap; }
+@media (min-width: 960px) and (min-height: 780px) {
+    #mockup > section:first-child { position: sticky; top: 1rem; }
+    #mockup .mockup-3d { height: 33vh; }
+    #mockup .mockup-figure canvas { max-height: 31vh; }
+}

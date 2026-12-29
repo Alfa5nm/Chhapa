@@ -26,6 +26,15 @@ class WorkspaceController
         ]);
     }
 
+    public function status(Request $request, Product $product): RedirectResponse
+    {
+        Gate::authorize('update', $product);
+        $data = $request->validate(['status' => ['required', \Illuminate\Validation\Rule::in(Product::STATUSES)]]);
+        $product->update($data);
+
+        return back()->with('success', 'Product status updated.');
+    }
+
     public function create(): View
     {
         Gate::authorize('create', Product::class);

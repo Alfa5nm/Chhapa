@@ -76,6 +76,40 @@ class Machine extends Model
         return 'Active';
     }
 
+    public function maintenanceWeek(): array
+    {
+        $today = CarbonImmutable::today('Asia/Dhaka');
+        $week = [];
+        for ($i = 0; $i < 7; $i++) {
+            $day = $today->addDays($i);
+            $week[$day->format('D d M')] = $this->downtimes->contains(
+                fn ($window) => $window->overlaps($day, $day->addDay())
+            );
+        }
+
+        return $week;
+    }
+
+    public function nextOpening(): ?CarbonImmutable
+    {
+        if (! $this->isActive()) {
+            return null;
+        }
+
+        $opening = CarbonImmutable::now();
+        $windows = $this->downtimes->toBase()->concat($this->schedules)->sortBy('starts_at');
+        foreach ($windows as $window) {
+            if ($window->starts_at > $opening) {
+                break;
+            }
+            if ($window->ends_at > $opening) {
+                $opening = $window->ends_at->toImmutable();
+            }
+        }
+
+        return $opening;
+    }
+
     public function supports(string $method, ?float $widthMm = null, ?float $heightMm = null): bool
     {
         $this->loadMissing('capabilities');

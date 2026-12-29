@@ -1,0 +1,15 @@
+progress { width: 100%; accent-color: #24765a; }
+[data-evidence] img { max-width: 100%; max-height: 10rem; }
+.print-only { display: none; }
+tfoot tr:last-child { font-weight: 700; background: #ecf6f1; }
+@media print {
+    @page { margin: 18mm; }
+    .masthead, .site-footer, .back, nav, form, button, .notice, progress, a { display: none !important; }
+    .print-only { display: block; }
+    body, main.shell, .panel, .table-wrap { background: white; color: black; width: 100%; max-width: none; padding: 0; border: none; box-shadow: none; overflow: visible; }
+    .page-heading { border-bottom: 2px solid #222; padding-bottom: 12pt; }
+    table { width: 100%; min-width: 0; font-size: 11pt; }
+    th, td { padding: 8pt; text-align: right; border-bottom: 1px solid #aaa; }
+    th:first-child { text-align: left; }
+    tr, tfoot, .panel { break-inside: avoid; }
+}

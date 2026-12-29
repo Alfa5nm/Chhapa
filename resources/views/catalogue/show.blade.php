@@ -40,12 +40,13 @@
                     <p class="price">৳{{ number_format((float) $variant->unit_price, 2) }} per unit</p>
                     <p class="muted">Indicative price</p>
                 @endif
+                @include('catalogue.estimate')
                 @if (!$internal)
                     @auth
                         <form method="post" action="{{ route('designs.store') }}">
                             @csrf
                             <input type="hidden" name="product_variant_id" value="{{ $variant->id }}">
-                            <button class="button button-secondary">Design on whiteboard</button>
+                            <button class="button button-secondary">Customize &amp; order</button>
                         </form>
                     @else
                         <a class="button button-secondary" href="{{ route('login') }}">Sign in to design</a>
@@ -54,4 +55,5 @@
             </article>
         @endforeach
     </div>
+    <script src="{{ asset('js/estimate.js') }}" defer></script>
 @endsection

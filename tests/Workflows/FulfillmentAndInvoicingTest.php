@@ -219,4 +219,17 @@ class FulfillmentAndInvoicingTest extends TestCase
         $this->get($invoice)->assertOk()->assertSee('Issue final invoice');
         $this->get($handover)->assertOk();
     }
+
+    public function test_discount_and_charge_apply_opposite_signs_to_positive_amounts(): void
+    {
+        $url = "/orders/{$this->order->id}/invoice";
+        $this->actingAs($this->finance)->post($url)->assertRedirect($url);
+        $data = ['reason' => 'Delivery', 'amount' => '10.25'];
+        $this->post($url.'/adjustments', ['kind' => 'discount'] + $data)->assertSessionHasNoErrors();
+        $this->get($url)->assertSee('240.75')->assertSee('Unpaid');
+        $this->post($url.'/adjustments', ['kind' => 'charge'] + $data)->assertSessionHasNoErrors();
+        $this->get($url)->assertSee('251.00');
+        $this->post($url.'/adjustments', ['kind' => 'charge', 'amount' => '-2'] + $data)
+            ->assertSessionHasErrors('amount');
+    }
 }

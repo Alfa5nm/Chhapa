@@ -23,12 +23,23 @@
             <section class="panel stack" aria-labelledby="preview-heading">
                 <h2 id="preview-heading">Product preview</h2>
                 <div class="mockup-3d" data-viewer hidden></div>
+                <div data-views hidden>
+                    @foreach (['Front' => 0, 'Side' => 90, 'Back' => 180] as $view => $angle)
+                        <button type="button" class="text-button" data-angle="{{ $angle }}">{{ $view }}</button>
+                    @endforeach
+                </div>
                 <p class="muted" data-preview-status role="status">Showing 2D printable area.</p>
                 <figure class="mockup-figure">
                     <div class="print-surface">
                         <canvas data-print-area role="img"
                             aria-label="Artwork placement inside the printable area"></canvas>
                         <div data-print-guide hidden></div>
+                        @if ($canEdit)
+                            <div data-selection hidden>
+                                <button type="button" data-handle="resize" aria-label="Resize artwork">↘</button>
+                                <button type="button" data-handle="rotate" aria-label="Rotate artwork">↻</button>
+                            </div>
+                        @endif
                     </div>
                     <img data-artwork
                         src="{{ route('artwork-versions.download', ['version' => $version, 'inline' => 1]) }}"
@@ -47,10 +58,22 @@
                         @method('PUT')
                         <input type="hidden" name="printable_area_id" value="{{ $area->id }}">
                         @if ($shirtColor)
+                            <div class="nav-links">
+                                @foreach (['White'=>'#ffffff','Ink'=>'#252738','Navy'=>'#203f80','Forest'=>'#176448','Coral'=>'#ee604d','Gold'=>'#ffac40'] as $label => $color)
+                                    <button type="button" class="fabric" data-swatch="{{ $color }}" style="background:{{ $color }}" aria-label="{{ $label }}" title="{{ $label }}"></button>
+                                @endforeach
+                            </div>
                             <label>T-shirt color
                                 <input type="color" name="shirt_color" value="{{ old('shirt_color', $shirtColor) }}">
                             </label>
                         @endif
+                        <p>Drag the artwork in the flat preview. Use ↘ to resize and ↻ to rotate.</p>
+                        <div class="nav-links">
+                            <button type="button" class="text-button" data-undo>Undo</button>
+                            <button type="button" class="text-button" data-redo>Redo</button>
+                            <button type="button" class="text-button" data-center>Center</button>
+                            <button type="button" class="text-button" data-restore>Reset</button>
+                        </div>
                         <h3>Printable area</h3>
                         <p class="muted">Centered on the {{ strtolower($area->surface_name) }}. Maximum {{ $area->width }} × {{ $area->height }} mm.</p>
                         <div class="form-grid">
@@ -65,6 +88,7 @@
                             <button type="button" class="text-button" data-fit>Fit artwork</button>
                             <button type="button" class="text-button" data-reset>Use full area</button>
                         </div>
+                        <details><summary>Advanced placement</summary>
                         <p class="muted">X and Y position the artwork center from the top left of the full surface.</p>
                         <div class="form-grid">
                             @foreach (['x' => 'X (mm)', 'y' => 'Y (mm)', 'scale' => 'Scale', 'rotation' => 'Rotation (°)'] as $field => $label)
@@ -73,9 +97,29 @@
                                 </label>
                             @endforeach
                         </div>
+                        </details>
                         <p data-placement-status role="status"></p>
                         <div><button class="button" type="submit">Save placement</button></div>
                     </form>
+                    @if ($canOrder)
+                        <div class="panel stack">
+                            <h3>Order this design</h3>
+                            <p>{{ $variant->product->business->name }} · {{ $variant->size }} · {{ $variant->method }} · Artwork v{{ $version->version }}</p>
+                            <p class="muted" data-save-hint>Save the placement before ordering.</p>
+                            @if ($saved)
+                                <form class="stack" method="post" action="{{ route('orders.store') }}" data-order>
+                                    @csrf
+                                    <input type="hidden" name="printing_business_id" value="{{ $variant->product->printing_business_id }}">
+                                    <input type="hidden" name="items[0][product_variant_id]" value="{{ $variant->id }}">
+                                    <input type="hidden" name="items[0][artwork_version_id]" value="{{ $version->id }}">
+                                    <input type="hidden" name="items[0][design_project_id]" value="{{ $version->design_project_id }}">
+                                    @include('catalogue.estimate', ['ordering' => true])
+                                    <button type="submit" class="button" disabled>Place order</button>
+                                </form>
+                            @endif
+                        </div>
+                        <script src="{{ asset('js/estimate.js') }}" defer></script>
+                    @endif
                 @else
                     <p>Print area {{ $printWidth }} × {{ $printHeight }} mm</p>
                     @if ($shirtColor)

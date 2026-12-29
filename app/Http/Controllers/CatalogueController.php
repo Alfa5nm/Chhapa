@@ -19,7 +19,11 @@ class CatalogueController
         $businesses = PrintingBusiness::whereHas('products', fn (Builder $query) => $query->published())
             ->orderBy('name')->get();
 
+        $search = is_string($request->query('search')) ? trim($request->query('search')) : '';
         $query = Product::published()
+            ->withMin('variants', 'unit_price')
+            ->withCount('variants')
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.$search.'%'))
             ->with('business')
             ->orderByDesc('id');
 
@@ -36,6 +40,7 @@ class CatalogueController
             'businesses' => $businesses,
             'categories' => $categories,
             'category' => $category,
+            'search' => $search,
             'provider' => $provider,
         ]);
     }

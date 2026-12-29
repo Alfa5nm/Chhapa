@@ -13,6 +13,8 @@ Route::middleware('can:manage-equipment')->group(function () {
     Route::prefix('machines/{machine}')->middleware('can:manage-equipment,machine')->group(function () {
         Route::patch('/', [MachineController::class, 'status'])->name('machines.status');
         Route::post('capabilities', [MachineController::class, 'capability'])->name('machines.capability');
+        Route::patch('maintenance/{window}', [MachineController::class, 'maintenance'])->name('machines.reschedule');
+        Route::delete('maintenance/{window}', [MachineController::class, 'cancel'])->name('machines.cancel');
         Route::post('maintenance', [MachineController::class, 'maintenance'])->name('machines.maintenance');
     });
 });

@@ -75,7 +75,7 @@ class MockupTest extends TestCase
     {
         $this->actingAs($this->customer);
         $this->put($this->url(), $this->placement(['scale' => 1]))->assertRedirect($this->url());
-        $this->get($this->url())->assertOk()->assertSee('Showing 2D printable area.')
+        $this->get($this->url())->assertOk()->assertSee('Showing 2D printable area.')->assertDontSee('Place order')
             ->assertSee('name="scale" step="any" value="1"', false);
         $this->put($this->url(), $this->placement(['x' => 95, 'rotation' => 7]))->assertRedirect($this->url());
         $this->assertDatabaseCount('mockup_configurations', 1);

@@ -1,3 +1,4 @@
+import { placementEditor } from './placement-editor.js';
 const page = document.querySelector('#mockup');
 const area = { width: Number(page.dataset.width), height: Number(page.dataset.height) };
 const artwork = { width: Number(page.dataset.artWidth), height: Number(page.dataset.artHeight) };
@@ -36,6 +37,7 @@ function fitArtwork() {
     fields.y.value = area.height / 2;
 }
 
+const editor = form && placementEditor(form, canvas, artwork, area, update);
 const edgeTolerance = 0.000001;
 
 function readPlacement() {
@@ -100,6 +102,7 @@ function update() {
     }
 
     drawArtwork(x, y, width, height, angle, loaded && finite && scale > 0);
+    editor?.refresh(valid && loaded);
     renderModel?.();
 }
 
@@ -154,6 +157,9 @@ async function enable3D() {
     scene.add(product, new three.HemisphereLight('#ffffff', '#746253', 2));
     const light = new three.DirectionalLight('#ffffff', 2);
     light.position.set(3, 4, 4);
+    const rim = new three.DirectionalLight('#fff1df', 1.1);
+    rim.position.set(-3, 2, -4);
+    scene.add(rim);
     scene.add(light);
 
     const texture = new three.CanvasTexture(canvas);
@@ -171,6 +177,33 @@ async function enable3D() {
     camera.position.set(1.7, 1.2, 4.1);
     const controls = new OrbitControls(camera, host);
     controls.enablePan = false;
+    const views = page.querySelector('[data-views]');
+    views.hidden = false;
+    let animation;
+    function stopTurn() {
+        cancelAnimationFrame(animation);
+    }
+    controls.addEventListener('start', stopTurn);
+    views.addEventListener('click', (event) => {
+        if (!event.target.matches('[data-angle]')) return;
+        stopTurn();
+        const orbit = new three.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+        const from = orbit.theta;
+        const tilt = orbit.phi;
+        const delta = Number(event.target.dataset.angle) * Math.PI / 180 - from;
+        const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+        const start = performance.now();
+        function frame(now) {
+            const p = Math.min(1, (now - start) / 500);
+            const ease = p * p * (3 - 2 * p);
+            orbit.theta = from + turn * ease;
+            orbit.phi = tilt + (Math.PI / 2 - tilt) * ease;
+            camera.position.setFromSpherical(orbit).add(controls.target);
+            controls.update();
+            if (p < 1) animation = requestAnimationFrame(frame);
+        }
+        animation = requestAnimationFrame(frame);
+    });
     controls.minDistance = 2.6;
     controls.maxDistance = 8;
     enableKeyboardRotation(host, camera, controls, three);
@@ -189,6 +222,8 @@ async function enable3D() {
     });
     resize.observe(viewport);
     host.addEventListener('webglcontextlost', () => {
+        stopTurn();
+        views.hidden = true;
         resize.disconnect();
         viewport.hidden = true;
         renderModel = null;
@@ -212,12 +247,14 @@ form?.addEventListener('input', (event) => {
 form?.querySelector('[data-fit]').addEventListener('click', () => {
     fitArtwork();
     update();
+    editor.commit();
 });
 form?.querySelector('[data-reset]').addEventListener('click', () => {
     fields.print_width.value = area.width;
     fields.print_height.value = area.height;
     fitArtwork();
     update();
+    editor.commit();
 });
 update();
 try {

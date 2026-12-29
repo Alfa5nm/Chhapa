@@ -1,6 +1,6 @@
 @extends('layout')
 @section('content')
-    @if (!$category && !$provider && $products->onFirstPage())
+    @if (!$category && !$provider && $search === '' && $products->onFirstPage())
         <header class="shop-hero">
             <div>
                 <p class="eyebrow">Custom printing</p>
@@ -16,6 +16,9 @@
         <h1 id="catalogue">Print catalogue</h1>
     @endif
     <form class="filters" method="get" action="{{ route('catalogue.index') }}">
+        <label>Find a product
+            <input type="search" name="search" placeholder="Mug, poster, T-shirt" value="{{ $search }}">
+        </label>
         <label>Product type
             <select name="category">
                 <option value="">All product types</option>
@@ -34,7 +37,7 @@
             </select>
         </label>
         <button class="button">Apply filters</button>
-        @if ($category || $provider)
+        @if ($category || $provider || $search !== '')
             <a href="{{ route('catalogue.index') }}">Clear filters</a>
         @endif
     </form>
@@ -50,6 +53,8 @@
                     <p class="muted">{{ $product->business->name }}</p>
                     <h2><a href="{{ $detailsUrl }}">{{ $product->name }}</a></h2>
                     <p>{{ Illuminate\Support\Str::limit($product->description, 135) }}</p>
+                    <p><strong>{{ $product->variants_min_unit_price ? 'From BDT '.number_format($product->variants_min_unit_price, 2) : 'Request a quote' }}</strong>
+                        · {{ $product->variants_count }} {{ Str::plural('option', $product->variants_count) }}</p>
                     <a class="card-link" href="{{ $detailsUrl }}">View options →</a>
                 </div>
             </article>

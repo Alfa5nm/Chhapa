@@ -3,7 +3,8 @@
 @section('content')
     @include('dispatch.header', ['title' => $invoice?->invoice_number ?? 'Final invoice'])
     @if ($invoice)
-        <p>Issued {{ $invoice->issued_at->format('d M Y') }} · BDT</p>
+        <p>Issued {{ $invoice->issued_at->copy()->timezone('Asia/Dhaka')->format('d M Y') }} · BDT</p>
+        <p><strong class="status">{{ $status }}</strong></p>
         <div class="table-wrap">
             <table>
                 <thead>
@@ -28,15 +29,19 @@
             </table>
         </div>
         @can('issue-invoice', $order)
-            <form class="panel stack" method="post" action="{{ route('invoices.adjust', $order) }}">
+            <form data-adjust data-total="{{ $total }}" data-balance="{{ $balance }}" class="panel stack" method="post" action="{{ route('invoices.adjust', $order) }}">
                 @csrf
                 <h2>Record an adjustment</h2>
                 <div class="form-grid">
-                    <label>Amount in BDT (negative for discounts)
-                        <input type="number" name="amount" step="0.01" required>
+                    <label>Adjustment type
+                        <select name="kind"><option value="discount">Discount</option><option value="charge">Extra charge</option></select>
+                    </label>
+                    <label>Amount in BDT
+                        <input type="number" name="amount" min="0.01" step="0.01" required>
                     </label>
                     <label>Reason <input name="reason" maxlength="255" required></label>
                 </div>
+                <output aria-live="polite"></output>
                 <button class="button">Add adjustment</button>
             </form>
         @endcan
@@ -47,10 +52,14 @@
                 @foreach ($order->items as $item)
                     <p>{{ $item->variant->product->name }} · {{ $item->quantity }} × {{ $item->unit_price_snapshot ?? 'Price needed' }}</p>
                 @endforeach
-                <p>Check the prices before issuing. Each item needs a saved price.</p>
+                @if ($order->hasUnpricedItems())
+                    <p>Each item needs a saved price before invoicing.</p>
+                @else
+                    <p>Items subtotal · BDT {{ number_format($order->indicativeTotal(), 2) }} before approved adjustments</p>
+                @endif
                 <form method="post" action="{{ route('invoices.store', $order) }}">
                     @csrf
-                    <button class="button" @disabled(!$order->isApprovedForDispatch())>Issue final invoice</button>
+                    <button class="button" @disabled(!$order->isApprovedForDispatch() || $order->hasUnpricedItems())>Issue final invoice</button>
                 </form>
             @endcan
         </section>

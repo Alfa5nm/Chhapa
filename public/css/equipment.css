@@ -31,3 +31,14 @@ details[open] > summary {
 [data-workflow] > .button {
     margin-left: 1rem;
 }
+
+.maintenance-week {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+    gap: .3rem;
+    margin-block: .75rem;
+    font-size: .8rem;
+    text-align: center;
+}
+.maintenance-week span { border: 1px solid #cbd5df; border-radius: .5rem; padding: .4rem 0; }
+.maintenance-week .has-maintenance { color: #803300; background: #ffedcc; font-weight: 700; }

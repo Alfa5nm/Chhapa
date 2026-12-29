@@ -34,6 +34,19 @@
                             <td>{{ $product->variants_count }}</td>
                             <td><span
                                     class="status status-{{ $product->status }}">{{ ucfirst($product->status) }}</span>
+                                <details>
+                                    <summary>Change status</summary>
+                                    <form method="post" action="{{ route('workspace.status', $product) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <select name="status" aria-label="Publication status">
+                                            @foreach (App\Models\Product::STATUSES as $state)
+                                                <option value="{{ $state }}" @selected($state === $product->status)>{{ ucfirst($state) }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button class="text-button">Apply</button>
+                                    </form>
+                                </details>
                             </td>
                             <td><a href="{{ route('workspace.edit', $product) }}"
                                     aria-label="Edit {{ $product->name }}">Edit</a></td>

@@ -27,6 +27,9 @@ class MockupController
 
         return view('mockup.show', [
             'version' => $version,
+            'saved' => $configuration !== null,
+            'canOrder' => $variant?->product?->status === 'published'
+                && ! $version->order_item_id && Gate::allows('create', \App\Models\Order::class),
             'variant' => $variant,
             'shirtColor' => $variant?->product->category === 'T-shirt' ? ($configuration?->shirt_color ?? '#ffffff') : null,
             'printWidth' => $configuration?->print_width ?? $area?->width,

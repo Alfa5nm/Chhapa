@@ -41,6 +41,15 @@
                 <form class="form-grid" method="post"
                     action="{{ route('machines.capability', $machine) }}">
                     @csrf
+                    <label>Suggested limits
+                        <select data-preset>
+                            <option value="">Custom</option>
+                            <option value="Sublimation,220,95">Mug press · 220 × 95</option>
+                            <option value="Digital printing,420,594">Poster printer · 420 × 594</option>
+                            <option value="Screen printing,280,350">Screen press · 280 × 350</option>
+                            <option value="DTG,280,350">Garment printer · 280 × 350</option>
+                        </select>
+                    </label>
                     <label>Method<select name="method">
                             @foreach ($methods as $method)
                                 <option>{{ $method }}</option>
@@ -53,10 +62,11 @@
                     <button class="button">Save limits</button>
                 </form>
             </details>
-            <h3>Maintenance calendar · {{ config('app.timezone') }}</h3>
-            @include('equipment.downtime')
+            <h3>Maintenance calendar · Dhaka (UTC+6)</h3>
+            @include('equipment.downtime', ['manage' => true])
             <form class="form-grid" method="post" action="{{ route('machines.maintenance', $machine) }}">
                 @csrf
+                <input type="hidden" name="timezone" value="Asia/Dhaka">
                 <label>Start<input type="datetime-local" name="starts_at" required></label>
                 <label>End<input type="datetime-local" name="ends_at" required></label>
                 <label>Reason<input name="reason" maxlength="255" required></label>
@@ -64,6 +74,6 @@
             </form>
         </section>
     @endforeach
-    <script src="{{ asset('js/machine-availability.js') }}" data-url="{{ route('machines.availability') }}"
+    <script src="{{ asset('js/machine-availability.js') }}" data-url="{{ route('machines.availability', ['manage' => 1]) }}"
             data-now="{{ now()->getTimestampMs() }}" defer></script>
 @endsection

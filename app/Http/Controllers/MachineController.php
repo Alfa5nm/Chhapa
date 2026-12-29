@@ -4,23 +4,36 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\MachineRequest;
 use App\Models\Machine;
+use App\Models\JobSchedule;
+use App\Models\ProductionJob;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use App\Models\PrintingCapability;
 use Illuminate\Http\Request;
 
 class MachineController
 {
+    private function machines(Request $request)
+    {
+        return $request->user()->managedBusiness->machines()->with([
+            'downtimes',
+            'schedules' => fn ($query) => $query->where('ends_at', '>', now())
+                ->whereHas('productionJob', fn ($job) => $job->where('state', '!=', ProductionJob::STATE_CANCELLED)),
+        ])->get();
+    }
+
     public function index(Request $request)
     {
         return view('equipment.machines', [
-            'machines' => Machine::where('printing_business_id', $request->user()->managed_business_id)
-                ->with(['capabilities', 'downtimes'])->get(),
+            'machines' => $this->machines($request)->load('capabilities'),
             'methods' => PrintingCapability::methods(),
         ]);
     }
 
     public function availability(Request $request)
     {
-        $machines = $request->user()->managedBusiness->machines()->with('downtimes')->get();
+        $machines = $this->machines($request);
 
         return view('equipment.availability', compact('machines'));
     }
@@ -48,10 +61,44 @@ class MachineController
         return back()->with('success', 'Print limits saved.');
     }
 
-    public function maintenance(MachineRequest $request, Machine $machine)
+    public function maintenance(MachineRequest $request, Machine $machine, ?int $window = null)
     {
-        $machine->downtimes()->create($request->validated());
+        $data = $request->validated();
+        $zone = $data['timezone'] ?? config('app.timezone');
+        $start = CarbonImmutable::parse($data['starts_at'], $zone)->setTimezone(config('app.timezone'));
+        $end = CarbonImmutable::parse($data['ends_at'], $zone)->setTimezone(config('app.timezone'));
 
-        return back()->with('success', 'Maintenance scheduled.');
+        DB::transaction(function () use ($machine, $window, $data, $start, $end) {
+            Machine::lockForUpdate()->findOrFail($machine->id);
+            $entry = $window ? $this->upcoming($machine, $window) : $machine->downtimes()->make();
+            if ($window && $start <= now()) {
+                throw ValidationException::withMessages(['starts_at' => 'Choose a future start for rescheduling.']);
+            }
+            $overlap = $machine->downtimes()->when($window, fn ($q) => $q->whereKeyNot($window))
+                ->where('starts_at', '<', $end)->where('ends_at', '>', $start)->exists();
+            if ($overlap || JobSchedule::findConflicts($machine->id, $start, $end)->isNotEmpty()) {
+                throw ValidationException::withMessages(['starts_at' => 'This time overlaps maintenance or a scheduled job.']);
+            }
+            $entry->fill(['starts_at' => $start, 'ends_at' => $end, 'reason' => $data['reason']])->save();
+        });
+
+        return back()->with('success', $window ? 'Maintenance updated.' : 'Maintenance scheduled.');
+    }
+
+    public function cancel(Machine $machine, int $window)
+    {
+        DB::transaction(fn () => $this->upcoming($machine, $window)->delete());
+
+        return back()->with('success', 'Maintenance cancelled.');
+    }
+
+    private function upcoming(Machine $machine, int $window)
+    {
+        $entry = $machine->downtimes()->lockForUpdate()->findOrFail($window);
+        if ($entry->starts_at <= now()) {
+            throw ValidationException::withMessages(['starts_at' => 'Only upcoming maintenance can be changed.']);
+        }
+
+        return $entry;
     }
 }

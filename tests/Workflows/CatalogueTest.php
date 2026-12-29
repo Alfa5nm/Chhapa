@@ -260,4 +260,18 @@ class CatalogueTest extends TestCase
             ]],
         ], $overrides);
     }
+
+    public function test_quick_archive_removes_a_product_from_search_and_respects_ownership(): void
+    {
+        $product = $this->makeProduct(['name' => 'Club mug', 'status' => 'published']);
+        $url = route('workspace.status', $product);
+        $this->get('/?search=Club')->assertSee('Club mug');
+        $this->get('/?search=Poster')->assertDontSee('Club mug');
+        $this->actingAs($this->admin)->patch($url, ['status' => 'archived'])->assertSessionHasNoErrors();
+        $this->get('/?search=Club')->assertDontSee('Club mug');
+        $other = PrintingBusiness::create(['name' => 'Threadline', 'slug' => 'threadline']);
+        $this->actingAs($this->makeUser('thread@example.test', $other))
+            ->patch($url, ['status' => 'published'])->assertForbidden();
+        $this->assertSame('archived', $product->fresh()->status);
+    }
 }

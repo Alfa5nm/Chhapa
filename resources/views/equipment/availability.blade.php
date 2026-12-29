@@ -1,3 +1,3 @@
 @foreach ($machines as $machine)
-    @include('equipment.downtime')
+    @include('equipment.downtime', ['manage' => request()->boolean('manage')])
 @endforeach

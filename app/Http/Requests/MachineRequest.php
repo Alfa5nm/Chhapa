@@ -22,7 +22,8 @@ class MachineRequest extends FormRequest
                 'max_width' => ['required', 'numeric', 'decimal:0,2', 'between:0.01,999999.99'],
                 'max_height' => ['required', 'numeric', 'decimal:0,2', 'between:0.01,999999.99'],
             ],
-            'machines.maintenance' => [
+            'machines.maintenance', 'machines.reschedule' => [
+                'timezone' => ['sometimes', 'in:Asia/Dhaka'],
                 'starts_at' => ['required', 'date_format:Y-m-d\TH:i'],
                 'ends_at' => ['required', 'date_format:Y-m-d\TH:i', 'after:starts_at'],
                 'reason' => ['required', 'string', 'max:255'],
