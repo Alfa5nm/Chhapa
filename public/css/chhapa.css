@@ -385,3 +385,33 @@ thead {
 .notif-unread-card { border-color: var(--accent); background: #fbfaff; }
 @media (max-width: 40rem) { .order-qty-price-grid { grid-template-columns: 1fr; } }
 @media (max-width: 56rem) { .po-line-row { grid-template-columns: 1fr; } }
+
+.order-progress { margin-bottom: 1.25rem; }
+.order-progress ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    gap: .5rem;
+}
+.order-progress li {
+    padding: .7rem .5rem;
+    border-top: 3px solid #188061;
+    font-size: .9rem;
+    font-weight: 600;
+}
+.order-progress li[aria-current] {
+    background: #eeeaff;
+    color: #4621b0;
+    border-color: currentColor;
+}
+.order-progress li[aria-current] ~ li {
+    color: #586075;
+    border-color: #dce0ea;
+}
+.order-progress li span { margin-right: .35rem; }
+.order-action { padding: 1rem; background: #f6f7fb; border-radius: .7rem; }
+.order-action summary { font-weight: 600; cursor: pointer; }
+.order-preview { width: 8rem; height: 6rem; object-fit: contain; }
+.order-action input { max-width: 100%; }

@@ -94,6 +94,57 @@ class ReviewAndProofTest extends TestCase
         ]);
     }
 
+    public function test_order_page_combines_review_and_send_and_waits_for_every_item(): void
+    {
+        $items = [$this->orderItem, $this->order->items()->create([
+            'product_variant_id' => $this->mugVariant->id, 'quantity' => 12,
+        ])];
+        $page = route('orders.show', $this->order);
+        foreach ($items as $index => $item) {
+            $this->actingAs($this->customer)->post(route('order-items.artwork.store', [$this->order, $item]), [
+                'file' => UploadedFile::fake()->image('print.png', 840, 360), 'from_order' => 1,
+            ])->assertRedirect($page);
+            $version = $item->artworkVersions()->sole();
+            $send = route('order-items.proof.send', [$this->order, $item, $version]);
+            $decide = route('order-items.proof.decide', [$this->order, $item, $version]);
+            $data = ['review' => 1, 'from_order' => 1];
+            $this->postJson($send, $data)->assertForbidden();
+            $this->actingAs($this->threadDesigner)->postJson($send, $data)->assertForbidden();
+            $this->actingAs($this->inkDesigner)->get($page)->assertOk()->assertSee('Automatic artwork checks');
+            $this->post($send, $data)->assertRedirect($page);
+            $check = $version->checks()->sole();
+            $this->assertCount(5, $check->findings);
+            $this->assertSame($this->inkDesigner->id, $check->user_id);
+            $this->postJson($send, $data)->assertJsonValidationErrors('proof');
+            $approval = ['decision' => 'approved', 'from_order' => 1];
+            $this->actingAs($this->otherCustomer)->postJson($decide, $approval)->assertForbidden();
+            $this->actingAs($this->customer)->get($page)->assertSee('Approve proof v1');
+            $this->post($decide, $approval)->assertRedirect($page);
+            $this->postJson($decide, ['decision' => 'rejected'])->assertJsonValidationErrors('decision');
+            $this->assertSame($index === 1, $this->order->fresh()->isReadyForProduction());
+            $this->assertSame($index === 1 ? Order::STATUS_IN_PRODUCTION : Order::STATUS_SUBMITTED, $this->order->fresh()->status);
+        }
+    }
+
+    public function test_rejection_requires_revision_and_failed_checks_cannot_be_bypassed(): void
+    {
+        $version = $this->uploadOrderItemVersion('mug.png', 'First');
+        $args = [$this->order, $this->orderItem, $version];
+        $this->actingAs($this->inkDesigner)->post(route('order-items.proof.send', $args), ['review' => 1])->assertSessionHasNoErrors();
+        $decide = route('order-items.proof.decide', $args);
+        $this->actingAs($this->customer)->post($decide, ['decision' => 'rejected'])->assertSessionHasNoErrors();
+        $this->postJson($decide, ['decision' => 'approved'])->assertJsonValidationErrors('decision');
+        $this->get(route('orders.show', $this->order))->assertSee('Upload revision');
+
+        $args[2] = $this->uploadOrderItemVersion('revision.png', 'Revision');
+        $this->actingAs($this->inkDesigner)->post(route('order-items.preflight.store', $args), [
+            'result' => 'failed', 'notes' => 'Needs trimming',
+        ])->assertSessionHasNoErrors();
+        $this->postJson(route('order-items.proof.send', $args), ['review' => 1])->assertJsonValidationErrors('proof');
+        $this->assertSame(Order::STATUS_SUBMITTED, $this->order->fresh()->status);
+        $this->assertCount(1, $args[2]->checks);
+    }
+
     public function test_review_uses_the_exact_mockup_version_and_blocks_out_of_bounds_saved_placement(): void
     {
         $first = $this->uploadOrderItemVersion('v1.png', 'Initial upload');
@@ -211,6 +262,7 @@ class ReviewAndProofTest extends TestCase
 
         $this->assertTrue($v2Proof->fresh()->isInvalidated());
         $this->assertFalse($this->orderItem->fresh()->hasApprovedLatestArtwork());
+        $this->assertSame(Order::STATUS_SUBMITTED, $this->order->fresh()->status);
 
         // Attempting to release to production or approve superseded v2 must be blocked
         $this->actingAs($this->inkDesigner)

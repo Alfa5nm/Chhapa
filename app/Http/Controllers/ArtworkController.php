@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UploadArtworkVersionRequest;
 use App\Http\Requests\UploadDesignAssetRequest;
 use App\Models\ArtworkVersion;
+use App\Models\ArtworkCheck;
 use App\Models\DesignAsset;
 use App\Models\DesignElement;
 use App\Models\DesignProject;
@@ -220,9 +221,11 @@ class ArtworkController
         }
 
         $version = $this->persistVersion($request, $project, $orderItem);
+        $findings = ArtworkCheck::inspectVersion($version, $orderItem);
 
         if ($request->expectsJson()) {
             return response()->json([
+                'findings' => $findings,
                 'message' => 'Uploaded Artwork Version v'.$version->version.'.',
                 'version' => [
                     'id' => $version->id,
@@ -236,7 +239,12 @@ class ArtworkController
             ], 201);
         }
 
+        if ($request->boolean('from_order')) {
+            return to_route('orders.show', $order)->with('success', 'Artwork uploaded for review.');
+        }
+
         return to_route('order-items.artwork.index', [$order, $orderItem])
+            ->with('automaticChecks', ['id' => $version->id, 'findings' => $findings])
             ->with('success', 'Uploaded Artwork Version v'.$version->version.'. Previous versions remain preserved.');
     }
 

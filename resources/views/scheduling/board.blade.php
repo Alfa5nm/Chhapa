@@ -40,7 +40,7 @@
                             <option value="{{ $item->id }}"
                                 data-quantity="{{ $item->quantity }}"
                                 data-method="{{ $item->variant->method }}"
-                                @selected(old('order_item_id') == $item->id)>
+                                @selected(old('order_item_id', request()->integer('item')) == $item->id)>
                                 Order #{{ $item->order_id }} · {{ $item->variant->product->name }} ({{ $item->variant->method }}, {{ $item->quantity }} pcs{{ $dims ? ', ' . number_format($dims[0], 0) . '×' . number_format($dims[1], 0) . ' mm' : '' }}{{ $due ? ', due ' . $due->format('Y-m-d H:i') : '' }})
                             </option>
                         @endforeach
@@ -258,7 +258,7 @@
                 @foreach ($blockedOrderItems as $item)
                     <li>
                         <strong>Order #{{ $item->order_id }}</strong> · {{ $item->variant->product->name }} ({{ $item->quantity }} pcs) —
-                        <span class="muted">awaiting passing preflight &amp; active proof approval</span>
+                        <span class="muted">waiting for all items in this order to pass review and receive customer approval</span>
                         · <a href="{{ route('order-items.proof.show', [$item->order, $item]) }}">Review proof</a>
                     </li>
                 @endforeach

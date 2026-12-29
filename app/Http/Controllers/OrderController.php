@@ -7,6 +7,7 @@ use App\Models\ArtworkVersion;
 use App\Models\Order;
 use App\Models\PrintingBusiness;
 use App\Models\ProductVariant;
+use App\Services\OrderProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -114,7 +115,7 @@ class OrderController
             ->with('success', sprintf('Submitted Order #%d with %d item(s) to %s.', $order->id, $order->items()->count(), $business->name));
     }
 
-    public function show(Order $order): View
+    public function show(Order $order, OrderProgress $progress): View
     {
         Gate::authorize('view', $order);
 
@@ -123,7 +124,9 @@ class OrderController
             'business',
             'items.variant.product',
             'items.designProject',
-            'items.latestArtworkVersion',
+            'items.latestArtworkVersion.latestCheck',
+            'items.latestArtworkVersion.proofApprovals',
+            'items.fulfillmentLines',
             'items.productionJobs.schedules.machine',
             'items.materialReservations.material',
             'changes.requester',
@@ -133,6 +136,7 @@ class OrderController
 
         return view('orders.show', [
             'order' => $order,
+            'progress' => $progress->forOrder($order),
             'canRequestChange' => Gate::allows('requestChange', $order),
             'canDecideChange' => Gate::allows('decideChange', $order),
         ]);

@@ -131,6 +131,19 @@ class JobSchedulingTest extends TestCase
         );
     }
 
+    public function test_one_approved_item_does_not_release_an_unfinished_order(): void
+    {
+        $this->approveLatestArtwork($this->orderItem);
+        $this->order->items()->create([
+            'product_variant_id' => $this->orderItem->product_variant_id,
+            'quantity' => 12,
+        ]);
+        $this->actingAs($this->inkProduction)
+            ->post(route('scheduling.jobs.store'), $this->schedulePayload())
+            ->assertSessionHasErrors('order_item_id');
+        $this->assertDatabaseCount('production_jobs', 0);
+    }
+
     public function test_unapproved_or_failed_preflight_order_item_cannot_be_scheduled(): void
     {
         $v1 = ArtworkVersion::createRevision(

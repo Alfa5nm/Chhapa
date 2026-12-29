@@ -66,7 +66,8 @@ class Order extends Model
     {
         $this->loadMissing('items');
 
-        return $this->items->isNotEmpty()
+        return ! in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_COMPLETED], true)
+            && $this->items->isNotEmpty()
             && $this->items->every(fn (OrderItem $item): bool => $item->hasApprovedLatestArtwork());
     }
 

@@ -44,6 +44,12 @@ class ArtworkVersion extends Model
                     ->where('artwork_version_id', '!=', $version->id)
                     ->whereNull('invalidated_at')
                     ->update(['invalidated_at' => now()]);
+
+                // A revision before scheduling withdraws the automatic release.
+                Order::whereKey($version->orderItem->order_id)
+                    ->where('status', Order::STATUS_IN_PRODUCTION)
+                    ->whereDoesntHave('items.productionJobs', fn ($jobs) => $jobs->where('state', '!=', ProductionJob::STATE_CANCELLED))
+                    ->update(['status' => Order::STATUS_SUBMITTED]);
             }
         });
     }

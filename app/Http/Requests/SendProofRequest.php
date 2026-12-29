@@ -18,6 +18,7 @@ class SendProofRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'review' => ['sometimes', 'boolean'],
             'proof_notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

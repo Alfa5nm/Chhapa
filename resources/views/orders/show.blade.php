@@ -25,6 +25,8 @@
     </div>
 </header>
 
+@include('orders.progress')
+
 <section class="po-stats" aria-label="Order summary">
     <div class="po-stat-card">
         <span class="muted">Order items</span>
@@ -70,6 +72,8 @@
                 </div>
             </div>
 
+            @include('orders.next-action', ['step' => $progress['items'][$item->id]])
+
             <dl class="specs">
                 <dt>Quantity</dt>
                 <dd>
@@ -96,14 +100,6 @@
                         v{{ $item->latestArtworkVersion->version }} ({{ $item->latestArtworkVersion->original_name ?? 'snapshot.png' }})
                     @else
                         No artwork submitted for review yet
-                    @endif
-                </dd>
-                <dt>Production readiness</dt>
-                <dd>
-                    @if ($item->isReadyForProduction())
-                        <span class="status status-approved">Proof & preflight approved</span>
-                    @else
-                        <span class="status status-pending">Awaiting preflight / proof approval</span>
                     @endif
                 </dd>
             </dl>

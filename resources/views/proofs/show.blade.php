@@ -104,25 +104,23 @@
                     </p>
                 @endif
 
-                <form class="stack" method="post" action="{{ route('order-items.proof.send', [$order, $orderItem, $latestVersion]) }}">
-                    @csrf
-                    <label>Proof notes for customer (optional)
-                        <input name="proof_notes" maxlength="1000" value="{{ old('proof_notes') }}" placeholder="e.g. Verified 210x90 mm wrap margins and resolution">
-                    </label>
-                    <div class="wb-toolbar">
-                        <button class="button" @disabled(!$latestVersion->hasPassedPreflight())>
-                            Send proof for v{{ $latestVersion->version }}
-                        </button>
-                        <a class="button button-secondary" href="{{ route('order-items.preflight.show', [$order, $orderItem, 'version_id' => $latestVersion->id]) }}">Open preflight review</a>
-                    </div>
-                </form>
+                @if (!$latestProof)
+                    <form class="stack" method="post" action="{{ route('order-items.proof.send', [$order, $orderItem, $latestVersion]) }}">
+                        @csrf
+                        <label>Proof notes for customer (optional)
+                            <input name="proof_notes" maxlength="1000" value="{{ old('proof_notes') }}" placeholder="e.g. Verified 210x90 mm wrap margins and resolution">
+                        </label>
+                        <div class="wb-toolbar">
+                            <button class="button" @disabled(!$latestVersion->hasPassedPreflight())>
+                                Send proof for v{{ $latestVersion->version }}
+                            </button>
+                            <a class="button button-secondary" href="{{ route('order-items.preflight.show', [$order, $orderItem, 'version_id' => $latestVersion->id]) }}">Open preflight review</a>
+                        </div>
+                    </form>
 
-                <form method="post" action="{{ route('order-items.release', [$order, $orderItem]) }}">
-                    @csrf
-                    <button class="button button-secondary" @disabled(!$hasApprovedLatest || $order->status === \App\Models\Order::STATUS_IN_PRODUCTION)>
-                        {{ $order->status === \App\Models\Order::STATUS_IN_PRODUCTION ? 'Already in production' : 'Release to production (requires v' . $latestVersion->version . ' approval)' }}
-                    </button>
-                </form>
+                @endif
+                <p>Production is released once every item has an approved proof.</p>
+                <a href="{{ route('orders.show', $order) }}">Return to order</a>
             </div>
         @endif
 
@@ -145,18 +143,20 @@
                         </p>
                     @endif
 
-                    <form class="stack" method="post"
-                        action="{{ route('order-items.proof.decide', [$order, $orderItem, $latestVersion]) }}"
-                        data-confirm-message="Confirm your decision for Artwork Version v{{ $latestVersion->version }}?">
-                        @csrf
-                        <label>Notes for print shop (optional)
-                            <textarea name="customer_notes" rows="2" maxlength="1000" placeholder="Add approval notes or requested revisions...">{{ old('customer_notes') }}</textarea>
-                        </label>
-                        <div class="wb-toolbar">
-                            <button class="button" name="decision" value="approved">Approve proof v{{ $latestVersion->version }}</button>
-                            <button class="button button-secondary" name="decision" value="rejected">Reject & request revision</button>
-                        </div>
-                    </form>
+                    @if ($latestProof->isPending())
+                        <form class="stack" method="post"
+                            action="{{ route('order-items.proof.decide', [$order, $orderItem, $latestVersion]) }}"
+                            data-confirm-message="Confirm your decision for Artwork Version v{{ $latestVersion->version }}?">
+                            @csrf
+                            <label>Notes for print shop (optional)
+                                <textarea name="customer_notes" rows="2" maxlength="1000" placeholder="Add approval notes or requested revisions...">{{ old('customer_notes') }}</textarea>
+                            </label>
+                            <div class="wb-toolbar">
+                                <button class="button" name="decision" value="approved">Approve proof v{{ $latestVersion->version }}</button>
+                                <button class="button button-secondary" name="decision" value="rejected">Reject & request revision</button>
+                            </div>
+                        </form>
+                    @endif
                 @endif
             </div>
         @endif

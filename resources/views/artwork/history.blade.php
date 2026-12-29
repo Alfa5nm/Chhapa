@@ -16,6 +16,16 @@
 </header>
 
 @if ($scopeOrderItem)
+    <a href="{{ route('orders.show', $scopeOrderItem->order) }}">Open order and next steps</a>
+    @if (session('automaticChecks.id') === $versions->first()?->id && session()->has('automaticChecks'))
+        <details open>
+            <summary>Automatic artwork checks</summary>
+            @foreach (session('automaticChecks.findings') as $key => $finding)
+                <p><strong>{{ App\Models\ArtworkCheck::CHECK_LABELS[$key] }} · {{ ucfirst($finding['status']) }}</strong>
+                    {{ $finding['message'] }}</p>
+            @endforeach
+        </details>
+    @endif
     <nav class="subnav-tabs" aria-label="Order item review workflow">
         <a class="button button-secondary active" href="{{ route('order-items.artwork.index', [$scopeOrderItem->order, $scopeOrderItem]) }}">Artwork history</a>
         @can('reviewArtwork', $scopeOrderItem->order)

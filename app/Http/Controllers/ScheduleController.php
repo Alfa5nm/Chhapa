@@ -6,6 +6,7 @@ use App\Http\Requests\AdvanceProductionJobRequest;
 use App\Http\Requests\StoreJobScheduleRequest;
 use App\Models\JobSchedule;
 use App\Models\Machine;
+use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductionJob;
 use App\Models\User;
@@ -36,12 +37,16 @@ class ScheduleController
             'latestArtworkVersion.latestCheck',
             'proofApprovals',
         ])
-            ->whereHas('order', fn ($query) => $query->where('printing_business_id', $business->id))
+            ->whereHas('order', fn ($query) => $query->where('printing_business_id', $business->id)
+                ->whereNotIn('status', [Order::STATUS_COMPLETED, Order::STATUS_CANCELLED]))
             ->orderByDesc('id')
             ->get();
 
-        $eligibleOrderItems = $orderItems->filter(fn (OrderItem $item): bool => $item->isReadyForProduction())->values();
-        $blockedOrderItems = $orderItems->reject(fn (OrderItem $item): bool => $item->isReadyForProduction())->values();
+        // Wait for every item in the order, just like the release check.
+        $blockedOrders = $orderItems->reject(fn (OrderItem $item) => $item->hasApprovedLatestArtwork())
+            ->pluck('order_id');
+        $eligibleOrderItems = $orderItems->whereNotIn('order_id', $blockedOrders)->values();
+        $blockedOrderItems = $orderItems->whereIn('order_id', $blockedOrders)->values();
 
         $machines = $business->machines()
             ->with(['capabilities', 'downtimes'])

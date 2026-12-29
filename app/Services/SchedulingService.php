@@ -79,10 +79,10 @@ class SchedulingService
                 ]);
             }
 
-            if (!$orderItem->isReadyForProduction()) {
+            if (!$order->isReadyForProduction()) {
                 throw ValidationException::withMessages([
                     'order_item_id' => sprintf(
-                        'Order item #%d cannot be scheduled: latest artwork version must pass preflight and have an active customer proof approval.',
+                        'Order item #%d cannot be scheduled: every item needs passing checks and active customer approval.',
                         $orderItem->id
                     ),
                 ]);
