@@ -62,10 +62,10 @@
                     <select name="machine_id" required>
                         <option value="">Choose machine</option>
                         @foreach ($machines as $machine)
-                            <option data-machine="{{ $machine->id }}" value="{{ $machine->id }}" @selected(old('machine_id') == $machine->id)>
+                            <option data-machine="{{ $machine->id }}" data-name="{{ $machine->name }}" value="{{ $machine->id }}" @selected(old('machine_id') == $machine->id)>
                                 {{ $machine->name }} [{{ $machine->currentStatus() }}]
                                 @if ($machine->capabilities->isNotEmpty())
-                                    — {{ $machine->capabilities->map(fn ($c) => $c->method . ($c->max_width && $c->max_height ? ' ≤ ' . (int) $c->max_width . '×' . (int) $c->max_height . ' mm' : ''))->implode(', ') }}
+                                    — {{ $machine->capabilities->map(fn ($c) => $c->method . ($c->max_width && $c->max_height ? ' ≤ ' . (float) $c->max_width . '×' . (float) $c->max_height . ' mm' : ''))->implode(', ') }}
                                 @endif
                             </option>
                         @endforeach
@@ -240,7 +240,7 @@
                         @if ($machine->capabilities->isEmpty())
                             None listed
                         @else
-                            {{ $machine->capabilities->map(fn ($c) => $c->method . ($c->max_width && $c->max_height ? ' (max ' . (int) $c->max_width . '×' . (int) $c->max_height . ' mm)' : ''))->implode('; ') }}
+                            {{ $machine->capabilities->map(fn ($c) => $c->method . ($c->max_width && $c->max_height ? ' (max ' . (float) $c->max_width . '×' . (float) $c->max_height . ' mm)' : ''))->implode('; ') }}
                         @endif
                     </p>
                     @include('equipment.downtime')

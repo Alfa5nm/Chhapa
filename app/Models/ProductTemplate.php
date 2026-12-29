@@ -25,10 +25,8 @@ class ProductTemplate extends Model
         return $this->model_path !== null && is_file(public_path($this->model_path));
     }
 
-    public static function ensureDefaultForVariant(ProductVariant $variant): ?self
+    public static function ensureDefaultForVariant(ProductVariant $variant, bool $refresh = false): ?self
     {
-        $variant->loadMissing('product', 'productTemplate.printableArea');
-
         $mapping = match ($variant->product?->category) {
             'Mug' => ['type' => 'mug', 'surface' => 'Wrap'],
             'T-shirt' => ['type' => 'shirt', 'surface' => 'Front'],
@@ -40,22 +38,30 @@ class ProductTemplate extends Model
             return null;
         }
 
-        [$width, $height] = DesignProject::dimensionsForVariant($variant);
+        [$width, $height] = DesignProject::catalogueDimensions($variant);
 
         $template = $variant->productTemplate()->firstOrCreate([], [
             'product_type' => $mapping['type'],
             'model_path' => "models/{$mapping['type']}.glb",
         ]);
 
-        if ($template->model_path === null) {
+        if ($refresh && $template->product_type !== $mapping['type']) {
+            $template->update([
+                'product_type' => $mapping['type'],
+                'model_path' => "models/{$mapping['type']}.glb",
+            ]);
+        } elseif ($template->model_path === null) {
             $template->update(['model_path' => "models/{$mapping['type']}.glb"]);
         }
 
-        $template->printableArea()->firstOrCreate([], [
-            'surface_name' => $mapping['surface'],
-            'width' => $width,
-            'height' => $height,
-        ]);
+        $area = $template->printableArea()->firstOrNew();
+        if ($refresh || ! $area->exists) {
+            $area->fill([
+                'surface_name' => $mapping['surface'],
+                'width' => $width,
+                'height' => $height,
+            ])->save();
+        }
 
         return $template->fresh('printableArea');
     }

@@ -34,6 +34,27 @@ class CatalogueTest extends TestCase
         $this->get(route('workspace.index'))->assertOk()->assertSee('Ceramic mug');
     }
 
+    public function test_print_area_edits_reach_the_mockup_and_protect_existing_designs(): void
+    {
+        $this->actingAs($this->admin)->post(route('workspace.store'), $this->payload());
+        $product = $this->business->products()->sole();
+        $variant = $product->variants()->sole();
+        $data = $this->payload();
+        $data['variants'][0]['id'] = $variant->id;
+        $data['variants'][0]['printable_area'] = '234 X 98 mm';
+        $this->put(route('workspace.update', $product), $data)->assertSessionHasNoErrors();
+        $area = $variant->productTemplate->printableArea;
+        $this->assertSame([234.0, 98.0], [$area->width, $area->height]);
+
+        $design = new \App\Models\DesignProject(['title' => 'Wrap', 'width' => 234, 'height' => 98]);
+        $design->owner()->associate($this->admin);
+        $design->variant()->associate($variant);
+        $design->save();
+        $data['variants'][0]['printable_area'] = '200 x 90 mm';
+        $this->put(route('workspace.update', $product), $data)->assertSessionHasErrors('variants');
+        $this->assertSame('234 X 98 mm', $variant->fresh()->printable_area);
+    }
+
     public function test_t02_variant_changes_persist(): void
     {
         $product = $this->makeProduct();

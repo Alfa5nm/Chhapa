@@ -68,6 +68,10 @@ class WorkflowAndMachineTest extends TestCase
         $this->machine->downtimes()->create([
             'starts_at' => $start, 'ends_at' => $end, 'reason' => 'Service',
         ]);
+        $this->machine->capabilities()->create([
+            'method' => 'Sublimation', 'max_width' => 210.75, 'max_height' => 90.5,
+        ]);
+        $this->get('/scheduling')->assertSee('210.75×90.5 mm');
         $this->travelTo($start->copy()->subMinute());
         $this->get('/machines/availability')->assertOk()->assertSee('Upcoming');
 

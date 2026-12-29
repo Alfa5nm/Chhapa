@@ -34,6 +34,11 @@ class ProductVariant extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function hasDesignsOrOrders(): bool
+    {
+        return $this->orderItems()->exists() || DesignProject::where('product_variant_id', $this->id)->exists();
+    }
+
     public function materialRequirements(): HasMany
     {
         return $this->hasMany(MaterialRequirement::class)->orderBy('id');

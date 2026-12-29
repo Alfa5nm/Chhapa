@@ -77,7 +77,12 @@ class DesignProject extends Model
             return [$area->width, $area->height];
         }
 
-        if (preg_match('/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/u', $variant->printable_area, $matches)) {
+        return self::catalogueDimensions($variant);
+    }
+
+    public static function catalogueDimensions(ProductVariant $variant): array
+    {
+        if (preg_match('/(\d+(?:\.\d+)?)\s*[xX×]\s*(\d+(?:\.\d+)?)/u', $variant->printable_area, $matches)) {
             $width = (float) $matches[1];
             $height = (float) $matches[2];
             if ($width >= 10 && $height >= 10) {

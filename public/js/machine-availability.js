@@ -34,7 +34,10 @@
                 if (current.innerHTML !== panel.innerHTML) current.replaceWith(panel);
 
                 for (const option of document.querySelectorAll('option[data-machine="' + id + '"]')) {
-                    option.textContent = option.textContent.replace(/\[[^\]]*\]/, '[' + panel.dataset.status + ']');
+                    const label = option.textContent.trim();
+                    const start = option.dataset.name.length;
+                    const suffix = label.slice(label.indexOf(']', start) + 1);
+                    option.textContent = option.dataset.name + ' [' + panel.dataset.status + ']' + suffix;
                 }
             }
             scheduleRefresh();
