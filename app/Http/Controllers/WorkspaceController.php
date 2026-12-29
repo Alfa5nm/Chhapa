@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SaveProductRequest;
 use App\Models\CatalogueOptions;
 use App\Models\Product;
+use App\Models\ProductTemplate;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,6 +88,10 @@ class WorkspaceController
 
                 $product->fill($request->safe()->except('variants'))->save();
                 $product->syncVariants($request->validated('variants'));
+                $product->load('variants.product');
+                foreach ($product->variants as $variant) {
+                    ProductTemplate::ensureDefaultForVariant($variant);
+                }
 
                 return $product;
             }, 3);

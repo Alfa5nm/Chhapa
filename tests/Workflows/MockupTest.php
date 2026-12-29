@@ -8,6 +8,7 @@ use App\Models\MockupConfiguration;
 use App\Models\Order;
 use App\Models\PrintableArea;
 use App\Models\PrintingBusiness;
+use App\Models\ProductTemplate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase;
@@ -109,6 +110,54 @@ class MockupTest extends TestCase
         $this->area->productTemplate->delete();
         $this->actingAs($this->customer)->get($this->url())
             ->assertOk()->assertSee('Static artwork preview')->assertDontSee('Save placement');
+    }
+
+    public function test_poster_and_tshirt_variants_receive_mockup_areas_and_preview(): void
+    {
+        $posterProduct = $this->printer->products()->create([
+            'name' => 'Matte exhibition poster', 'sku' => 'POSTER-01', 'category' => 'Poster',
+            'status' => 'published', 'description' => 'Matte poster',
+        ]);
+        $posterVariant = $posterProduct->variants()->create([
+            'size' => 'A3', 'material' => 'Cardstock', 'finish' => 'Matte',
+            'method' => 'Digital printing', 'min_quantity' => 10, 'max_quantity' => 1000,
+            'printable_area' => '287 × 410 mm',
+        ]);
+
+        $shirtProduct = $this->printer->products()->create([
+            'name' => 'Cotton event T-shirt', 'sku' => 'TEE-01', 'category' => 'T-shirt',
+            'status' => 'published', 'description' => 'Cotton tee',
+        ]);
+        $shirtVariant = $shirtProduct->variants()->create([
+            'size' => 'L', 'material' => 'Cotton', 'finish' => 'Standard',
+            'method' => 'DTG', 'min_quantity' => 5, 'max_quantity' => 150,
+            'printable_area' => '280 × 350 mm front',
+        ]);
+
+        ProductTemplate::ensureDefaultForVariant($posterVariant);
+        ProductTemplate::ensureDefaultForVariant($shirtVariant);
+
+        $order = new Order(['status' => Order::STATUS_SUBMITTED]);
+        $order->customer()->associate($this->customer);
+        $order->business()->associate($this->printer);
+        $order->save();
+
+        foreach ([$posterVariant, $shirtVariant] as $variant) {
+            $item = $order->items()->create(['product_variant_id' => $variant->id, 'quantity' => 12]);
+            $file = UploadedFile::fake()->image('design.png', 300, 300);
+            Storage::disk('local')->put("art-{$variant->id}.png", file_get_contents($file->getPathname()));
+            $version = ArtworkVersion::createRevision("art-{$variant->id}.png", orderItem: $item, mimeType: 'image/png');
+
+            $this->actingAs($this->customer)
+                ->get(route('mockups.show', $version))
+                ->assertOk()
+                ->assertSee('Showing 2D printable area.')
+                ->assertSee('Save placement')
+                ->assertDontSee('This variant has no configured mockup area.');
+        }
+
+        $this->assertFileExists(public_path('models/poster.glb'));
+        $this->assertFileExists(public_path('models/shirt.glb'));
     }
 
     private function user(string $name, string $role): User

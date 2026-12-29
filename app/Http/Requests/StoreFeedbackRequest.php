@@ -14,7 +14,16 @@ class StoreFeedbackRequest extends FormRequest
     {
         $order = $this->route('order');
 
-        return $order instanceof Order && Gate::allows('commentOnFeedback', $order);
+        if (! ($order instanceof Order) || Gate::denies('commentOnFeedback', $order)) {
+            return false;
+        }
+
+        $hasFlags = array_filter((array) $this->input('layout_flags', []), static fn ($v) => $v !== null && $v !== '') !== [];
+        if (($hasFlags || $this->boolean('include_auto_warnings')) && Gate::denies('reviewArtwork', $order)) {
+            return false;
+        }
+
+        return true;
     }
 
     public function rules(): array

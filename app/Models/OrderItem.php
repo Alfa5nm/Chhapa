@@ -6,15 +6,28 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 class OrderItem extends Model
 {
-    protected $fillable = ['product_variant_id', 'quantity', 'specifications', 'due_date'];
+    protected $fillable = [
+        'product_variant_id',
+        'design_project_id',
+        'artwork_version_id',
+        'quantity',
+        'unit_price_snapshot',
+        'specifications',
+        'due_date',
+    ];
 
     protected function casts(): array
     {
         return [
+            'product_variant_id' => 'integer',
+            'design_project_id' => 'integer',
+            'artwork_version_id' => 'integer',
             'quantity' => 'integer',
+            'unit_price_snapshot' => 'float',
             'due_date' => 'datetime',
         ];
     }
@@ -27,6 +40,26 @@ class OrderItem extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
+    public function designProject(): BelongsTo
+    {
+        return $this->belongsTo(DesignProject::class);
+    }
+
+    public function artworkVersion(): BelongsTo
+    {
+        return $this->belongsTo(ArtworkVersion::class);
+    }
+
+    public function changes(): HasMany
+    {
+        return $this->hasMany(OrderChange::class)->orderByDesc('id');
+    }
+
+    public function materialReservations(): HasMany
+    {
+        return $this->hasMany(MaterialReservation::class)->orderByDesc('id');
     }
 
     public function artworkVersions(): HasMany
@@ -114,5 +147,45 @@ class OrderItem extends Model
         }
 
         return $requirements;
+    }
+
+    public function changeQuantity(int $q, bool $allowBulk = false): bool
+    {
+        $this->loadMissing('variant.product');
+        $variant = $this->variant;
+
+        if ($variant !== null) {
+            $maxAllowed = $allowBulk ? max(1000000, $variant->max_quantity) : $variant->max_quantity;
+            if ($q < $variant->min_quantity || $q > $maxAllowed) {
+                throw ValidationException::withMessages([
+                    'quantity' => sprintf(
+                        'Quantity for %s (%s) must be between %d and %d.',
+                        $variant->product?->name ?? 'selected item',
+                        $variant->size,
+                        $variant->min_quantity,
+                        $maxAllowed,
+                    ),
+                ]);
+            }
+        }
+
+        if ($q < 1) {
+            throw ValidationException::withMessages([
+                'quantity' => 'Quantity must be at least 1.',
+            ]);
+        }
+
+        $this->quantity = $q;
+
+        return $this->save();
+    }
+
+    public function lineSubtotal(): ?float
+    {
+        if ($this->unit_price_snapshot === null) {
+            return null;
+        }
+
+        return round($this->quantity * (float) $this->unit_price_snapshot, 2);
     }
 }

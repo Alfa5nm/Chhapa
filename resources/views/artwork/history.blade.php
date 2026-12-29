@@ -21,7 +21,7 @@
         @can('reviewArtwork', $scopeOrderItem->order)
             <a class="button button-secondary" href="{{ route('order-items.preflight.show', [$scopeOrderItem->order, $scopeOrderItem]) }}">Preflight review</a>
         @endcan
-        @can('commentOnFeedback', $scopeOrderItem->order)
+        @can('view', $scopeOrderItem->order)
             <a class="button button-secondary" href="{{ route('order-items.feedback.index', [$scopeOrderItem->order, $scopeOrderItem]) }}">Design feedback</a>
         @endcan
         <a class="button button-secondary" href="{{ route('order-items.proof.show', [$scopeOrderItem->order, $scopeOrderItem]) }}">Proof approval</a>
