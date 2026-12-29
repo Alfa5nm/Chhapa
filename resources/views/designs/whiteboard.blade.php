@@ -16,6 +16,7 @@
     data-save-url="{{ route('designs.update', $design) }}"
     data-asset-upload-url="{{ route('designs.assets.store', $design) }}"
     data-version-save-url="{{ route('designs.versions.store', $design) }}"
+    data-shirt="{{ $design->variant?->product?->category === 'T-shirt' ? 'yes' : 'no' }}"
     data-width="{{ $design->width }}"
     data-height="{{ $design->height }}"
     data-assets="{{ json_encode($assetPayload, JSON_THROW_ON_ERROR) }}"
@@ -180,8 +181,12 @@
             <a class="wb-link-btn" href="{{ route('designs.artwork.index', $design) }}" title="View saved artwork versions">History ({{ $versions->count() }})</a>
             <a class="wb-link-btn" id="wb-open-mockup" title="Preview saved mockup"
                 @if ($latestMockupVersion) href="{{ route('mockups.show', $latestMockupVersion) }}" @else hidden @endif>Mockup</a>
-            <button type="button" class="wb-btn-secondary" id="wb-save-version" title="Export clean PNG artwork version">Save version</button>
-            <button type="button" class="wb-btn-primary" id="wb-save" title="Save design permanently">Save</button>
+            @if ($design->variant)
+                <button type="button" class="wb-btn-primary" id="wb-save-version" data-preview>Save &amp; preview</button>
+            @else
+                <button type="button" class="wb-btn-secondary" id="wb-save-version">Save version</button>
+            @endif
+            <button type="button" class="wb-btn-secondary" id="wb-save" title="Save design permanently">Save</button>
         </div>
     </header>
 

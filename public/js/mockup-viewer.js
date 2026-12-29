@@ -15,12 +15,32 @@ canvas.height = Math.max(1, Math.round(area.height * pixelRatio));
 let renderModel;
 let loaded = false;
 
+const guide = page.querySelector('[data-print-guide]');
+const fields = form?.elements;
+const box = {
+    width: Number(page.dataset.printWidth),
+    height: Number(page.dataset.printHeight),
+};
+
+function fitArtwork() {
+    if (!fields.print_width.validity.valid || !fields.print_height.validity.valid ||
+        !Number.isFinite(fields.rotation.valueAsNumber)) return;
+    const angle = fields.rotation.valueAsNumber * Math.PI / 180;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    const width = artwork.width * cos + artwork.height * sin;
+    const height = artwork.width * sin + artwork.height * cos;
+    const scale = Math.min(fields.print_width.valueAsNumber / width, fields.print_height.valueAsNumber / height);
+    fields.scale.value = Math.min(10, Math.floor(scale * 1e6) / 1e6);
+    fields.x.value = area.width / 2;
+    fields.y.value = area.height / 2;
+}
+
 const edgeTolerance = 0.000001;
 
 function readPlacement() {
     if (!form) return initial;
 
-    const fields = form.elements;
     return {
         x: fields.x.valueAsNumber,
         y: fields.y.valueAsNumber,
@@ -36,12 +56,9 @@ function fitsPrintArea(x, y, width, height, angle) {
     const halfWidth = (cosine * width + sine * height) / 2;
     const halfHeight = (sine * width + cosine * height) / 2;
 
-    return (
-        x - halfWidth >= -edgeTolerance &&
-        y - halfHeight >= -edgeTolerance &&
-        x + halfWidth <= area.width + edgeTolerance &&
-        y + halfHeight <= area.height + edgeTolerance
-    );
+    return box.width <= area.width && box.height <= area.height &&
+        Math.abs(x - area.width / 2) + halfWidth <= box.width / 2 + edgeTolerance &&
+        Math.abs(y - area.height / 2) + halfHeight <= box.height / 2 + edgeTolerance;
 }
 
 function hasValidPrecision(value) {
@@ -49,6 +66,15 @@ function hasValidPrecision(value) {
 }
 
 function update() {
+    if (fields) {
+        box.width = fields.print_width.valueAsNumber;
+        box.height = fields.print_height.valueAsNumber;
+    }
+    guide.hidden = !(box.width > 0 && box.height > 0 && box.width <= area.width && box.height <= area.height);
+    guide.style.width = (box.width / area.width * 100) + '%';
+    guide.style.height = (box.height / area.height * 100) + '%';
+    canvas.style.backgroundColor = fields?.shirt_color?.value || page.dataset.color;
+
     const { x, y, scale, rotation } = readPlacement();
     const angle = (rotation * Math.PI) / 180;
     const width = artwork.width * scale;
@@ -168,14 +194,31 @@ async function enable3D() {
         renderModel = null;
         previewStatus.textContent = 'Showing 2D printable area.';
     });
+    const fabric = product.getObjectByName('Cotton');
     renderModel = () => {
+        if (fabric && page.dataset.color) {
+            fabric.material.color.set(fields?.shirt_color?.value || page.dataset.color);
+        }
         texture.needsUpdate = true;
         render();
     };
     previewStatus.textContent = 'Drag or use arrow keys to rotate the 3D preview.';
 }
 
-form?.addEventListener('input', update);
+form?.addEventListener('input', (event) => {
+    if (event.target === fields.print_width || event.target === fields.print_height) fitArtwork();
+    update();
+});
+form?.querySelector('[data-fit]').addEventListener('click', () => {
+    fitArtwork();
+    update();
+});
+form?.querySelector('[data-reset]').addEventListener('click', () => {
+    fields.print_width.value = area.width;
+    fields.print_height.value = area.height;
+    fitArtwork();
+    update();
+});
 update();
 try {
     await image.decode();

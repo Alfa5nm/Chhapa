@@ -859,9 +859,15 @@ if (wbApp) {
         offscreen.height = Math.round(projectH * exportScale);
         const offCtx = offscreen.getContext('2d');
 
-        offCtx.fillStyle = '#ffffff';
-        offCtx.fillRect(0, 0, offscreen.width, offscreen.height);
-        elements.forEach((el) => drawElementToContext(offCtx, el, exportScale));
+        if (wbApp.dataset.shirt !== 'yes') {
+            offCtx.fillStyle = '#ffffff';
+            offCtx.fillRect(0, 0, offscreen.width, offscreen.height);
+        }
+        for (const el of elements) {
+            const erase = el.kind === 'stroke' && el.content === 'eraser';
+            offCtx.globalCompositeOperation = erase && wbApp.dataset.shirt === 'yes' ? 'destination-out' : 'source-over';
+            drawElementToContext(offCtx, el, exportScale);
+        }
 
         return offscreen.toDataURL('image/png');
     }
@@ -1491,7 +1497,7 @@ if (wbApp) {
     });
 
     // Save project permanently
-    saveBtn?.addEventListener('click', async () => {
+    async function saveProject() {
         saveBtn.disabled = true;
         setStatus('Saving...');
 
@@ -1541,20 +1547,26 @@ if (wbApp) {
             updateHistoryButtons();
             setStatus('Saved');
             scheduleRender();
+            return true;
         } catch (err) {
             setStatus(err.message || 'Save failed', true);
+            return false;
         } finally {
             saveBtn.disabled = false;
         }
-    });
+    }
+
+    saveBtn?.addEventListener('click', saveProject);
 
     // Save clean PNG artwork snapshot version
     saveVersionBtn?.addEventListener('click', async () => {
-        if (!versionSaveUrl) return;
+        if (!versionSaveUrl || saveBtn.disabled) return;
         saveVersionBtn.disabled = true;
         setStatus('Exporting version...');
 
         try {
+            const preview = saveVersionBtn.hasAttribute('data-preview');
+            if (preview && !(await saveProject())) return;
             const snapshotData = renderSnapshotDataUrl();
             const response = await fetch(versionSaveUrl, {
                 method: 'POST',
@@ -1580,6 +1592,7 @@ if (wbApp) {
             if (mockupLink && body.version?.mockup_url) {
                 mockupLink.href = body.version.mockup_url;
                 mockupLink.hidden = false;
+                if (preview) window.location.assign(body.version.mockup_url);
             }
         } catch (err) {
             setStatus(err.message || 'Version export failed', true);

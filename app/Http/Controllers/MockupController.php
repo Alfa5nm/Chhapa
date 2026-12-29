@@ -28,6 +28,9 @@ class MockupController
         return view('mockup.show', [
             'version' => $version,
             'variant' => $variant,
+            'shirtColor' => $variant?->product->category === 'T-shirt' ? ($configuration?->shirt_color ?? '#ffffff') : null,
+            'printWidth' => $configuration?->print_width ?? $area?->width,
+            'printHeight' => $configuration?->print_height ?? $area?->height,
             'area' => $area,
             'fitted' => $fitted,
             'hasImage' => $pixels !== null,
@@ -47,7 +50,11 @@ class MockupController
     public function update(SaveMockupRequest $request, ArtworkVersion $version): RedirectResponse
     {
         $data = $request->validated();
-        $area = $version->mockupVariant()?->productTemplate?->printableArea;
+        $variant = $version->mockupVariant();
+        $area = $variant?->productTemplate?->printableArea;
+        if (isset($data['shirt_color']) && $variant?->product->category !== 'T-shirt') {
+            throw ValidationException::withMessages(['shirt_color' => 'Choose a T-shirt to set a fabric color.']);
+        }
         if ($area === null || $area->id !== (int) $data['printable_area_id']) {
             throw ValidationException::withMessages(['printable_area_id' => 'Select the printable area for this artwork version.']);
         }
@@ -57,21 +64,18 @@ class MockupController
             throw ValidationException::withMessages(['artwork' => 'Use a readable PNG or JPEG to position artwork.']);
         }
 
-        if (! (new MockupConfiguration($data))->fitsArtwork($area, $pixels)) {
-            throw ValidationException::withMessages(['placement' => 'Keep the entire artwork inside the printable area.']);
-        }
-
-        DB::transaction(function () use ($version, $data): void {
+        DB::transaction(function () use ($version, $data, $area, $pixels): void {
             $locked = ArtworkVersion::lockForUpdate()->findOrFail($version->id);
             if ($locked->checks()->exists()) {
                 throw ValidationException::withMessages(['placement' => 'Upload a new artwork version to change a reviewed placement.']);
             }
 
-            MockupConfiguration::upsert(
-                [[...$data, 'artwork_version_id' => $locked->id]],
-                ['artwork_version_id', 'printable_area_id'],
-                ['x', 'y', 'scale', 'rotation'],
-            );
+            $placement = $locked->placementFor($area) ?? new MockupConfiguration(['artwork_version_id' => $locked->id]);
+            $placement->fill($data);
+            if (! $placement->fitsArtwork($area, $pixels)) {
+                throw ValidationException::withMessages(['placement' => 'Keep the entire artwork inside the printable area.']);
+            }
+            $placement->save();
         }, 3);
 
         return to_route('mockups.show', $version)->with('success', 'Artwork placement saved.');

@@ -54,6 +54,23 @@ class MockupTest extends TestCase
         $this->version = ArtworkVersion::createRevision('art.png', orderItem: $item, mimeType: 'image/png');
     }
 
+    public function test_custom_box_and_shirt_color_are_saved_and_checked_against_the_surface(): void
+    {
+        $this->actingAs($this->customer);
+        $data = $this->placement([
+            'print_width' => 105, 'print_height' => 45, 'shirt_color' => '#225588', 'scale' => 0.5,
+        ]);
+        $this->putJson($this->url(), $data)->assertJsonValidationErrors('shirt_color');
+        $this->version->mockupVariant()->product->update(['category' => 'T-shirt']);
+        $this->put($this->url(), $data)->assertRedirect($this->url());
+        $this->get($this->url())->assertSee('#225588')->assertSee('data-print-width="105"', false);
+        $this->assertTrue($this->version->fresh()->savedMockupPlacementFits());
+        foreach (['print_width' => 211, 'print_height' => 44, 'x' => 106, 'rotation' => 90] as $field => $value) {
+            $this->putJson($this->url(), [$field => $value] + $data)->assertJsonValidationErrors('placement');
+        }
+        $this->putJson($this->url(), ['shirt_color' => 'red'] + $data)->assertJsonValidationErrors('shirt_color');
+    }
+
     public function test_customer_can_save_exact_edge_placement_and_reopen_it(): void
     {
         $this->actingAs($this->customer);

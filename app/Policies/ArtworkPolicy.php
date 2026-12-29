@@ -45,14 +45,17 @@ class ArtworkPolicy
 
     public function configureMockup(User $user, ArtworkVersion $version): bool
     {
-        if (!$user->hasRole(User::ROLE_CUSTOMER) || !$this->viewMockup($user, $version)) {
+        if (!$this->viewMockup($user, $version)) {
             return false;
         }
 
-        $ownerId = $version->order_item_id !== null
-            ? $version->orderItem?->order?->user_id : $version->project?->user_id;
+        if ($version->order_item_id === null) {
+            return $version->project?->user_id === $user->id
+                && ($user->hasRole(User::ROLE_CUSTOMER) || $user->hasRole(User::ROLE_DESIGNER_PREPRESS));
+        }
 
-        return $ownerId === $user->id;
+        return $user->hasRole(User::ROLE_CUSTOMER)
+            && $version->orderItem?->order?->user_id === $user->id;
     }
 
     public function download(User $user, ArtworkVersion $version): bool

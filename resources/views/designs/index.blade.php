@@ -5,7 +5,7 @@
     <div>
         <p class="eyebrow">Design Studio</p>
         <h1>My designs</h1>
-        <p class="muted">Start from a predefined layout template or product printable area, then save and reopen editable artwork.</p>
+        <p class="muted">Choose a product, draw your design, then select Save &amp; preview to adjust the print size.</p>
     </div>
 </header>
 
@@ -22,6 +22,26 @@
 
 <section class="panel stack">
     <h2>Start a new design</h2>
+    <div class="cards">
+        @foreach ($products as $product)
+            @if ($product->variants->isNotEmpty())
+                <form class="stack" method="post" action="{{ route('designs.store') }}">
+                    @csrf
+                    <label>{{ $product->name }}
+                        <select name="product_variant_id" required>
+                            @foreach ($product->variants as $variant)
+                                <option value="{{ $variant->id }}">{{ $variant->size }} · {{ $variant->finish }} · {{ $variant->method }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <span class="muted">{{ $product->business->name }}</span>
+                    <button class="button">Design {{ $product->category }}</button>
+                </form>
+            @endif
+        @endforeach
+    </div>
+    <details @if ($errors->any()) open @endif>
+    <summary>Blank canvas or starter template</summary>
     <form class="stack" method="post" action="{{ route('designs.store') }}">
         @csrf
         <div class="form-grid">
@@ -53,6 +73,7 @@
         </div>
         <div><button class="button">Open whiteboard</button></div>
     </form>
+    </details>
 </section>
 
 <h2 style="margin-top: 1.75rem;">Saved design projects</h2>

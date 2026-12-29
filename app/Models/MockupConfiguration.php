@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MockupConfiguration extends Model
 {
-    protected $fillable = ['artwork_version_id', 'printable_area_id', 'x', 'y', 'scale', 'rotation'];
+    protected $fillable = ['artwork_version_id', 'printable_area_id', 'x', 'y', 'scale', 'rotation', 'print_width', 'print_height', 'shirt_color'];
 
     protected function casts(): array
     {
-        return ['x' => 'float', 'y' => 'float', 'scale' => 'float', 'rotation' => 'float'];
+        return ['print_width' => 'float', 'print_height' => 'float', 'x' => 'float', 'y' => 'float', 'scale' => 'float', 'rotation' => 'float'];
     }
 
     /** @param array{int, int} $pixels */
@@ -19,8 +19,20 @@ class MockupConfiguration extends Model
     {
         [$width, $height] = $area->fittedArtworkSize(...$pixels);
 
-        return $area->containsPlacement(
-            $this->x, $this->y, $width * $this->scale, $height * $this->scale, $this->rotation,
+        $box = new PrintableArea([
+            'width' => $this->print_width ?? $area->width,
+            'height' => $this->print_height ?? $area->height,
+        ]);
+        if ($box->width > $area->width || $box->height > $area->height) {
+            return false;
+        }
+
+        // The custom print box is centred on the physical surface.
+        $left = ($area->width - $box->width) / 2;
+        $top = ($area->height - $box->height) / 2;
+
+        return $box->containsPlacement(
+            $this->x - $left, $this->y - $top, $width * $this->scale, $height * $this->scale, $this->rotation,
         );
     }
 

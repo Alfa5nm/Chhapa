@@ -18,6 +18,28 @@
 .mockup-figure {
     margin: 0;
 }
+.print-surface {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: auto;
+}
+.print-surface [data-print-guide] {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border: 2px dashed #fff;
+    outline: 1px solid #222;
+    pointer-events: none;
+    box-sizing: border-box;
+}
+#mockup input[type="color"] {
+    width: 100%;
+    height: 2.75rem;
+    padding: .25rem;
+    cursor: pointer;
+}
 .mockup-figure canvas {
     display: block;
     max-width: 100%;
