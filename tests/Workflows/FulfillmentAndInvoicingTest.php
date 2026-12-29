@@ -95,7 +95,12 @@ class FulfillmentAndInvoicingTest extends TestCase
             'printing_business_id' => $this->order->printing_business_id, 'workflow_template_id' => $workflow->id,
             'state' => ProductionJob::STATE_COMPLETED, 'quantity' => 10,
         ]);
-        DB::table('quality_checks')->insert(['production_job_id' => $job->id, 'accepted_qty' => 6]);
+        DB::table('quality_checks')->insert([
+            'production_job_id' => $job->id,
+            'user_id' => $this->dispatch->id,
+            'accepted_qty' => 6,
+            'inspected_at' => now(),
+        ]);
         $this->post($url, $data + ['proof' => UploadedFile::fake()->image('receipt.png')])->assertRedirect($url);
         $line = FulfillmentLine::sole();
         Storage::disk('local')->assertExists($line->proof_path);
